@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import s from './GateSecuritySection.module.css';
 
 type Result = 'allowed' | 'denied';
@@ -295,12 +294,6 @@ export default function GateSecuritySection() {
                   </div>
                 </div>
               ))}
-            </div>
-
-            <div className={s.ctaContainer}>
-              <Link href="/guard/login" className={s.guardCtaBtn}>
-                Explore Guard Gate Console →
-              </Link>
             </div>
           </div>
         </div>

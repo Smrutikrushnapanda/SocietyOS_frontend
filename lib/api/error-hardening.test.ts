@@ -34,19 +34,23 @@
 // Setup mock window/sessionStorage/URL for node environment before imports
 if (typeof globalThis.window === 'undefined') {
   (globalThis as any).window = {
-    location: { href: 'http://localhost' }
+    location: { href: 'http://localhost', pathname: '/resident' }
   };
 } else if (!(globalThis as any).window.location) {
-  (globalThis as any).window.location = { href: 'http://localhost' };
+  (globalThis as any).window.location = { href: 'http://localhost', pathname: '/resident' };
 }
-if (typeof (globalThis as any).sessionStorage === 'undefined') {
+for (const name of ['sessionStorage', 'localStorage'] as const) {
+  if (typeof globalThis[name]?.getItem === 'function') continue;
   const store = new Map<string, string>();
-  (globalThis as any).sessionStorage = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => store.set(k, String(v)),
-    removeItem: (k: string) => store.delete(k),
-    clear: () => store.clear(),
-  };
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    value: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, String(v)),
+      removeItem: (k: string) => store.delete(k),
+      clear: () => store.clear(),
+    },
+  });
 }
 
 let mockCreatedUrl = '';
@@ -128,7 +132,7 @@ async function runTests() {
           return {
             data: {
               user: { id: 'u1', mobileNumber: '+919999999999' },
-              memberships: []
+              memberships: [{ role: 'RESIDENT', organizationId: 'org-test', permissions: [] }]
             }
           };
         }

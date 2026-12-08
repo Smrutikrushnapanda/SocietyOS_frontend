@@ -1,7 +1,7 @@
 /* ── FAQ Section Styles ─────────────────────────────────────────── */
 
 .section {
-  padding: 104px 24px;
+  padding: clamp(42px, 5vw, 72px) 24px;
   background: #ffffff;
 }
 
@@ -12,7 +12,7 @@
 
 .header {
   text-align: center;
-  margin-bottom: 56px;
+  margin-bottom: 30px;
 }
 
 .badge {
@@ -72,7 +72,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 16px 20px;
   background: transparent;
   border: none;
   font-size: 16.5px;

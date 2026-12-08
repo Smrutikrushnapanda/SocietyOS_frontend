@@ -1,0 +1,56 @@
+.root { position:absolute; inset:0; background:#e6f4ed; overflow:hidden; }
+.loading {position:absolute;inset:0;display:flex;flex-direction:column;gap:13px;align-items:center;justify-content:center;color:#035f4f;font-size:13px;font-weight:650;background:radial-gradient(ellipse,#f5faf7,#e6f4ed);}
+.loader {width:29px;height:29px;border:3px solid #c3ded2;border-top-color:#035f4f;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin {to{transform:rotate(360deg)}}
+.viewport {position:absolute;inset:0;opacity:0;cursor:grab;touch-action:pan-y;transition:opacity .22s ease; }
+.viewport[data-ready="true"] {opacity:1;}
+.viewport[data-dragging="true"] {cursor:grabbing;}
+.controls {position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:5px;padding:5px;background:rgba(255,255,255,.96);border:1px solid #c8e2d5;border-radius:12px;box-shadow:0 6px 22px #035f4f18;white-space:nowrap;}
+.controls button,.enable {border:0;border-radius:8px;background:#eaf5ef;color:#035f4f;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;min-height:34px;line-height:1;}
+.controls button:hover,.controls button[aria-pressed="true"],.enable:hover{background:#035f4f;color:white;}
+.controls button:nth-child(-n+2){font-size:19px;min-width:34px;padding:4px 8px;}
+.hint {color:#45665b;font-size:10px;padding-inline:4px;}
+.enable {position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff;box-shadow:0 6px 22px #035f4f18;}
+@media(max-width:480px){.hint{display:none}.controls{bottom:7px;gap:3px;padding:4px}.controls button{padding:7px 8px;min-height:36px}}
+.root {isolation:isolate;background:#d6e9e5;}
+.sky {position:absolute;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#95cbdc 0%,#d6e8e7 48%,#dfe7d6 76%,#aabdb3 100%);}
+.root[data-daylight="morning"] .sky {background:linear-gradient(180deg,#9fbfda 0%,#f3d1af 45%,#f7e5cc 70%,#c2cbb4 100%);}
+.root[data-daylight="evening"] .sky {background:linear-gradient(180deg,#536b9d 0%,#c494a7 35%,#f4b182 60%,#d6ab95 75%,#889f99 100%);}
+.root[data-daylight="night"] .sky {background:linear-gradient(180deg,#101c38 0%,#203957 53%,#526a7b 79%,#354d58 100%);}
+.root[data-season="monsoon"] .sky {background:linear-gradient(180deg,#526a7a 0%,#859eab 45%,#b3c6c9 75%,#718b89 100%);}
+.root[data-season="monsoon"][data-daylight="night"] .sky {background:linear-gradient(180deg,#152738,#2b4559 65%,#526c71);}
+.celestial {position:absolute;top:16%;right:15%;height:62px;width:62px;border-radius:50%;background:#fff4c4;box-shadow:0 0 35px 12px #fff0a65e;}
+.root[data-daylight="morning"] .celestial {right:auto;left:12%;top:28%;background:#ffe1a7;box-shadow:0 0 50px 20px #ffda8f68;}
+.root[data-daylight="evening"] .celestial {top:39%;background:#ffb77f;box-shadow:0 0 50px 18px #ff9a5a64;}
+.root[data-daylight="night"] .celestial {width:44px;height:44px;background:#e5edfb;box-shadow:0 0 24px 7px #b6d5ff3b;}
+.root[data-season="monsoon"] .celestial {opacity:.1}
+.cloudOne,.cloudTwo {position:absolute;width:42%;height:9%;border-radius:50%;background:#fff7;filter:blur(13px);top:20%;left:-8%;transform:rotate(-5deg);}
+.cloudTwo {left:68%;top:33%;width:38%;opacity:.75;}
+.root[data-season="monsoon"] .cloudOne,.root[data-season="monsoon"] .cloudTwo {background:#243b5375;height:21%;width:65%;filter:blur(16px);}
+.root[data-daylight="night"] .cloudOne,.root[data-daylight="night"] .cloudTwo {background:#91acc21d;}
+.stars {display:none;position:absolute;inset:0;background-image:radial-gradient(circle at 12% 14%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 29% 22%,#fff9 0 1px,transparent 1.5px),radial-gradient(circle at 54% 9%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 23%,#fff9 0 1px,transparent 1.5px),radial-gradient(circle at 93% 12%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 39% 16%,#fff9 0 1px,transparent 1.5px);}
+.root[data-daylight="night"] .stars{display:block}
+.root[data-season="monsoon"] .stars{display:none}
+.viewport {z-index:0}
+.atmosphere {position:absolute;z-index:4;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;}
+.sceneLabel {display:flex;align-items:center;gap:6px;background:#0d2c2ae6;color:#fff;border:1px solid #ffffff2b;box-shadow:0 5px 18px #0c35272b;border-radius:9px;padding:9px 10px;font-size:11px;font-weight:650;white-space:nowrap;}
+.sceneDot {width:7px;height:7px;border-radius:50%;background:#8aebbd;box-shadow:0 0 8px #8aebbd7a;}
+.selects {display:flex;gap:5px;pointer-events:auto;}
+.selectLabel {display:flex;align-items:center;gap:5px;background:#ffffffee;border:1px solid #c9ddd4;border-radius:9px;padding:4px 7px;color:#163e35;font-size:10px;white-space:nowrap;}
+.selectLabel select {font:inherit;font-size:11px;font-weight:700;color:#035f4f;border:0;outline-offset:3px;background:transparent;cursor:pointer;max-width:104px;min-height:27px;}
+.mist {position:absolute;z-index:1;inset:40% 0 0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,#e2eef33b 57%,#dceaf04d 78%,transparent 100%);mix-blend-mode:screen;}
+.staticImage {z-index:0;object-fit:contain!important;pointer-events:none;}
+.root[data-daylight="morning"] .staticImage{filter:sepia(.14) saturate(1.15);}
+.root[data-daylight="evening"] .staticImage{filter:sepia(.24) saturate(1.1) brightness(.85);}
+.root[data-daylight="night"] .staticImage{filter:brightness(.47) saturate(.85);}
+.root[data-season="monsoon"] .staticImage{filter:brightness(.78) saturate(.8);}
+.root[data-season="monsoon"][data-daylight="night"] .staticImage{filter:brightness(.42) saturate(.75);}
+.staticRain {position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.3;background:repeating-linear-gradient(102deg,transparent 0 38px,#d5edff9c 39px,transparent 40px 79px);}
+.loading{z-index:5;}
+@media(max-width:600px){.atmosphere{top:6px;left:6px;right:6px;gap:4px}.selectLabel{padding:3px 5px}.selectLabel>span{display:none}.selectLabel select{max-width:84px;font-size:10px}.sceneLabel{font-size:10px;padding:7px 6px;gap:4px}.celestial{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.viewport{transition:none}}
+
+.staticLights{object-fit:contain;pointer-events:none;z-index:1;opacity:.85}.root[data-daylight="evening"] .staticLights{opacity:.55}
+/* The controls stay in the framing margin, away from the live campus. */
+.controls {max-width:calc(100% - 12px)}
+@media(max-width:600px){.hint{display:none}.controls{gap:3px}.controls button{font-size:11px;padding:7px}.controls button:nth-child(-n+2){font-size:17px;min-width:29px}}

@@ -12,7 +12,8 @@ export function useSessionLifecycle(): void {
       const state = useAuthStore.getState();
       if (!event.isTrusted || document.hidden || !state.isAuthenticated || state.logoutInProgress || busy || Date.now() - activityAt < 60000) return;
       busy = true;
-      void apiClient.post('/auth/activity').then(() => { activityAt = Date.now(); }).catch(() => {}).finally(() => { busy = false; });
+      activityAt = Date.now();
+      void apiClient.post('/auth/activity').catch(() => {}).finally(() => { busy = false; });
     };
     const recover = () => {
       if (document.hidden) return;

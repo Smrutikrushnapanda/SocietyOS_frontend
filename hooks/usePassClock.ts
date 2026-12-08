@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-export function usePassClock(boundaries: (string | undefined)[]): number {
+export function usePassClock(boundaries: (string | undefined)[], tickMs?: number): number {
   const [now, setNow] = useState(() => Date.now());
   const boundaryKey = boundaries.filter(Boolean).join('|');
 
@@ -14,7 +14,8 @@ export function usePassClock(boundaries: (string | undefined)[]): number {
       const current = Date.now();
       setNow(current);
       const next = Math.min(...times.filter(time => time > current));
-      if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - current, 2147483647));
+      const delay = Math.min(next - current, tickMs ?? Infinity, 2147483647);
+      if (Number.isFinite(delay) && (Number.isFinite(next) || tickMs)) timer = setTimeout(refresh, delay);
     };
     const resume = () => { if (!document.hidden) refresh(); };
     // Refresh cached time after data arrives, then wake only at a pass boundary.
@@ -28,7 +29,7 @@ export function usePassClock(boundaries: (string | undefined)[]): number {
       window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, [boundaryKey]);
+  }, [boundaryKey, tickMs]);
 
   return now;
 }

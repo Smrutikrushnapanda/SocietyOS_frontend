@@ -667,8 +667,6 @@ export function FooterSection() {
             <div className={s.footerColTitle}>Portals & Apps</div>
             <ul className={s.footerLinkList}>
               <li><Link href="/admin/login" className={s.footerLink}>Admin / Committee Portal</Link></li>
-              <li><Link href="/resident/login" className={s.footerLink}>Resident Web App</Link></li>
-              <li><Link href="/guard/login" className={s.footerLink}>Guard Gate Terminal</Link></li>
               <li><Link href="/login" className={s.footerLink}>Universal Login</Link></li>
             </ul>
           </div>

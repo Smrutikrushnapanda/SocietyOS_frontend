@@ -9,9 +9,9 @@
 .heroGrid {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
-  gap: 52px;
+  gap: clamp(22px, 3vw, 36px);
   align-items: center;
-  margin-bottom: 60px;
+  margin-bottom: 32px;
 }
 
 .heroCopy {
@@ -69,6 +69,9 @@
 
 .btnPrimary {
   padding: 14px 28px;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
   border-radius: 12px;
   background: linear-gradient(135deg, #035F4F 0%, #02473b 100%);
   color: #ffffff;
@@ -227,7 +230,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 24px;
-  padding: 26px 36px;
+  padding: 20px 26px;
   background: #ffffff;
   border-radius: 24px;
   border: 1px solid #e2e8f0;
@@ -284,3 +287,64 @@
     margin: 8px 0;
   }
 }
+.heroSection { max-width: 1440px; padding: clamp(44px,6vw,100px) clamp(18px,4vw,64px) 36px; background:radial-gradient(ellipse at 82% 22%,#e0f4e9 0,transparent 52%),radial-gradient(ellipse at 10% 10%,#f0f8f4 0,transparent 55%); }
+.heroGrid { gap:clamp(28px,4vw,68px); }
+.heroHeadline { font-size:clamp(38px,4.6vw,72px); line-height:1.08; color:#102923; }
+.word { display:inline-block; animation:wordEnter .7s cubic-bezier(.22,1,.36,1) both; }
+.heroHighlight { display:inline-block; background:linear-gradient(100deg,#035f4f,#16a085,#035f4f); background-size:200% auto; background-clip:text; animation:wordEnter .8s .33s both,highlightDrift 6s linear infinite; }
+@keyframes wordEnter {from{opacity:0;transform:translateY(15px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes highlightDrift {to{background-position:200% center}}
+.visualCard { background:#f5faf7; border-color:#c8e2d5; box-shadow:0 35px 75px -32px #035f4f55; }
+.imageFrame { aspect-ratio: 1.23; }
+.floatingChip { z-index:1; font-size:11px; }
+.metricsBar { border-color:#dbeae3; box-shadow:0 20px 65px -30px #035f4f35; }
+.metricValue { color:#035f4f; }
+.metricIconBox {transition:transform .3s}
+.metricItem:hover .metricIconBox {transform:rotate(-8deg) scale(1.08)}
+@media(max-width:640px){.heroSection{padding-top:40px}.heroGrid{gap:28px;margin-bottom:30px}.heroHeadline{font-size:clamp(35px,9vw,48px)}.visualCard{padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:22px}.imageFrame{grid-column:1/-1}.floatingChip{margin:0;padding:7px;gap:5px;animation:none}.chipVal{font-size:11px}.chipLabel{font-size:10px}.chipIcon{width:26px;height:26px;font-size:13px}.metricsBar{grid-template-columns:1fr 1fr;padding:16px;gap:16px}.metricItem{gap:8px}.metricIconBox{width:34px;height:34px;font-size:16px}.metricValue{font-size:19px}.metricLabel{font-size:11px}}
+.heroSection { background-image: url('/images/noise.svg'),radial-gradient(ellipse at 82% 22%,#e0f4e9 0,transparent 52%),radial-gradient(ellipse at 10% 10%,#f0f8f4 0,transparent 55%); }
+
+/* Telemetry remains decorative so it never blocks dragging the campus. */
+.floatingChip { pointer-events:none; }
+.visualCard{padding:10px;display:block;background:#f5faf7}
+.imageFrame{aspect-ratio:1.18;min-height:0;}
+.telemetryRail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.telemetryRail .floatingChip{position:static;min-width:0;margin:0;padding:8px 10px;animation:none;box-shadow:none;border:1px solid #dcebe3;border-radius:11px;gap:8px;background:#fff}
+.telemetryRail .chipVal{font-size:12px}.telemetryRail .chipLabel{font-size:10px}
+@media(max-width:640px){.visualCard{padding:6px}.imageFrame{aspect-ratio:1.03;border-radius:16px}.telemetryRail .floatingChip{padding:6px;gap:5px}.telemetryRail .chipVal{font-size:10.5px}}
+.heroGrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr)}
+.heroVisualWrapper{min-width:0}
+.imageFrame{aspect-ratio:1.13}
+@media(max-width:1024px){.heroGrid{grid-template-columns:minmax(0,1fr)}.imageFrame{aspect-ratio:1.2}}
+@media(max-width:640px){.imageFrame{aspect-ratio:1.04}}
+
+/* Get Started enquiry — local UI preview */
+.enquiryDialog {
+  box-sizing: border-box;
+  width: min(740px, calc(100vw - 32px));
+  max-height: none;
+  padding: 0;
+  margin: auto;
+  border: 1px solid #cde6dc;
+  border-radius: 23px;
+  background: #fff;
+  color: #18372f;
+  overflow: visible;
+  box-shadow: 0 28px 90px #062f2a38;
+}
+.enquiryDialog::backdrop { background: #102c28aa; backdrop-filter: blur(5px); }
+.enquiryDialog[open] { animation: enquiryEnter .24s ease-out both; }
+@keyframes enquiryEnter { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.enquiryContent { min-width: 0; border-radius: inherit; overflow: hidden; }
+.enquiryHeader { position: relative; display: flex; align-items: center; gap: 14px; padding: 18px 56px 16px 26px; border-bottom: 1px solid #dcebe4; background: linear-gradient(140deg,#effaf5,#fff 85%); }
+.enquiryIcon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: white; background: linear-gradient(135deg,#035f4f,#0c9474); box-shadow: 0 7px 20px #035f4f26; }
+.enquiryClose { position: absolute; top: 18px; right: 18px; width: 33px; height: 33px; display: grid; place-items: center; color: #527267; border: 1px solid #d6e8df; border-radius: 10px; background: #fff; cursor: pointer; }
+.enquiryClose:hover { color: #035f4f; background: #e7f5ee; }
+.enquiryHeader h2 { margin: 0 0 3px; font-size: clamp(20px, 3vw, 25px); font-weight: 820; line-height: 1.2; letter-spacing: -.035em; color: #18372f; }
+.enquiryHeader p { margin: 0; color: #60796e; font-size: 13.5px; line-height: 1.45; }
+.enquiryClose:focus-visible, .btnPrimary:focus-visible, .btnSecondary:focus-visible { outline: 2px solid #16a085; outline-offset: 3px; }
+@media(max-width: 640px) {
+  .enquiryDialog { border-radius: 17px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+  .enquiryHeader { padding: 18px 50px 15px 18px; }
+}
+@media(prefers-reduced-motion: reduce) { .enquiryDialog[open] { animation: none; } }

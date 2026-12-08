@@ -31,7 +31,7 @@ async function intercept(event) {
   else if (path === '/visitor-visits/validate-pass') {
     const input = JSON.parse(event.request.postData); reads.push({ input, headers: event.request.headers });
     if (validationError) { status = 409; body = { message: validationError }; }
-    else body = { ...pass, residentName: 'Host Resident', flat: 'A-101' };
+    else body = { ...pass, residentName: 'Host Resident', flat: 'A-101', building: 'Tower A', vehiclePlate: 'OD02AB1234' };
   } else if (method === 'PATCH' && path.startsWith('/visitor-visits/')) {
     entries.push({ path, input: JSON.parse(event.request.postData), headers: event.request.headers });
     if (entryError) { status = 409; body = { message: entryError }; }
@@ -71,6 +71,7 @@ async function navigate(path, camera = false) {
   if (cameraScript) await command('Page.removeScriptToEvaluateOnNewDocument', { identifier: cameraScript });
   const script = await command('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.clear(); sessionStorage.clear();
+    localStorage.setItem('societyos:${role.toLowerCase()}:session', JSON.stringify({ organizationId: '${org}' }));
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => {
       if (!${camera}) throw new Error('Test camera disabled; use QR image');
       const image = new Image(); image.src = ${JSON.stringify(pass.qrImageData)}; await image.decode();
@@ -121,10 +122,17 @@ try {
   await navigate('/guard/scan', true);
   await wait(`document.body.innerText.includes('Host Resident') && document.body.innerText.includes('A-101')`, 'live camera decode and backend validation');
   assert.equal(reads.at(-1).input.token, pass.qrToken);
+  assert.equal(await evaluate("document.body.innerText.includes('Tower A')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('Pass #" + pass.passCode + "')"), false);
+  assert.equal(await evaluate("document.getElementById('guard-scanned-vehicle').value"), 'OD02AB1234');
+  await click('Change');
+  assert.equal(await evaluate("(() => { const input = document.getElementById('guard-scanned-vehicle'); return document.activeElement === input && input.selectionStart === 0 && input.selectionEnd === input.value.length; })()"), true);
+  await evaluate(`(() => { const node = document.getElementById('guard-scanned-vehicle'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(node, 'OD05CD6789'); node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await click('Confirm entry');
   await wait(`location.pathname === '/guard'`, 'standalone scanner persists entry');
   assert.equal(entries.length, 1); assert.equal(entries[0].path, `/visitor-visits/${pass.visitId}`);
   assert.equal(entries[0].input.pass_token, pass.qrToken); assert.equal(entries[0].input.check_in, true);
+  assert.equal(entries[0].input.vehicle_plate, 'OD05CD6789');
   const header = (headers, name) => Object.entries(headers).find(([key]) => key.toLowerCase() === name)?.[1];
   for (const entry of [reads[0], entries[0]]) { assert.equal(header(entry.headers, 'authorization'), 'Bearer qr-test-token'); assert.equal(header(entry.headers, 'x-organization-id'), org); }
   console.log('PASS camera frame decoded, correct token/auth/society sent, standalone route checks in correct visit');
@@ -167,9 +175,13 @@ try {
   await evaluate(`document.querySelector('.fastpass-quick-scan-strip').click()`);
   await wait(`Boolean(document.querySelector('input[type=file]'))`, 'scanner ready');
   await upload(); await wait(`document.body.innerText.includes('Host Resident')`, 'verified image');
+  assert.equal(await evaluate("document.getElementById('guard-scanned-vehicle').value"), 'OD02AB1234');
+  await click('Change');
+  await evaluate(`(() => { const input = document.getElementById('guard-scanned-vehicle'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await click('Confirm entry');
   await wait(`!document.querySelector('.guard-scanner-page')`, 'successful inline check-in');
   assert.equal(entries.at(-1).input.pass_token, pass.qrToken);
+  assert.equal(entries.at(-1).input.vehicle_plate, null);
   assert.equal(externalQrRequests, 0); assert.deepEqual(errors, []);
   console.log('PASS inline guard entry completes only after backend success');
 } finally { await command('Page.close').catch(() => {}); socket.close(); }

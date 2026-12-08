@@ -1,0 +1,10 @@
+.backdrop{position:fixed;inset:0;z-index:13000;display:grid;place-items:center;background:#092d26a6;backdrop-filter:blur(5px);padding:16px;}
+.dialog{position:relative;border:1px solid #deece5;border-radius:24px;max-width:415px;width:100%;padding:30px;background:white;color:#19372d;text-align:center;box-shadow:0 28px 90px #072c2560;font-family:inherit;}
+.eyebrow{display:flex;justify-content:center;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:1px;color:#34795e;}
+.eyebrow span{width:8px;height:8px;border-radius:50%;background:#369d75}
+.close{position:absolute;top:15px;right:16px;width:32px;height:32px;border:0;border-radius:50%;background:#ecf5ef;font-size:23px;color:#426453;cursor:pointer}
+.count{display:grid;place-items:center;min-width:100px;width:fit-content;height:100px;margin:22px auto 14px;padding:0 16px;border-radius:24px;background:#e4f4e9;color:#087552;font-size:47px;font-weight:800;letter-spacing:-2px}
+.dialog h2{margin:0 0 12px;font-size:25px;line-height:1.15;letter-spacing:-.7px}
+.dialog p{font-size:14px;line-height:1.55;color:#5c7167;margin:0 0 12px}
+.primary{display:block;width:100%;border:0;border-radius:12px;background:#087653;color:#fff;padding:13px 18px;font-weight:700;margin:22px 0 10px;cursor:pointer}
+.dialog small{font-size:11px;color:#72867c}

@@ -10,8 +10,8 @@ export default function GuardScanPage() {
   const router = useRouter();
   const { showToast } = useToastStore();
 
-  const handleConfirmEntry = async (visitId: string, token: string) => {
-    await useVisitorStore.getState().checkInVisitorVisit(visitId, token);
+  const handleConfirmEntry = async (visitId: string, token: string, vehicleNo: string) => {
+    await useVisitorStore.getState().checkInVisitorVisit(visitId, token, vehicleNo);
     showToast('Guest entry recorded.', 'success');
     router.push('/guard');
   };

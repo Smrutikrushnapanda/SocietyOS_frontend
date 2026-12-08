@@ -32,6 +32,17 @@ export interface ParkingSlot {
   } | null;
 }
 
+export interface VisitorParkingBay {
+  id: string;
+  slot_number: string;
+  zone: string | null;
+  slot_type: string;
+  status: string;
+  visitor_vehicle_plate: string | null;
+}
+
+type VisitorBayOccupancy = Pick<VisitorParkingBay, 'id' | 'status' | 'visitor_vehicle_plate'>;
+
 export interface CreateParkingSlotPayload {
   slot_number: string;
   zone?: string;
@@ -51,6 +62,21 @@ export interface UpdateParkingSlotPayload {
 }
 
 export const parkingApi = {
+  async getVisitorBays(): Promise<VisitorParkingBay[]> {
+    const res = await apiClient.get<VisitorParkingBay[]>('/parking-slots/visitor-bays');
+    return res.data;
+  },
+
+  async occupyVisitorBay(id: string, plate: string): Promise<VisitorBayOccupancy> {
+    const res = await apiClient.post<VisitorBayOccupancy>(`/parking-slots/${id}/visitor-occupancy`, { vehicle_plate: plate });
+    return res.data;
+  },
+
+  async releaseVisitorBay(id: string, plate: string): Promise<VisitorBayOccupancy> {
+    const res = await apiClient.post<VisitorBayOccupancy>(`/parking-slots/${id}/release-visitor`, { vehicle_plate: plate });
+    return res.data;
+  },
+
   async getParkingSlots(zone?: string, status?: string): Promise<ParkingSlot[]> {
     const res = await apiClient.get<ParkingSlot[]>('/parking-slots', {
       params: {

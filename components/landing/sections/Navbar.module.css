@@ -147,3 +147,45 @@
     display: none;
   }
 }
+.header { background: rgba(255,255,255,.82); box-shadow: 0 6px 30px #035f4f08; }
+.headerContainer { gap: 16px; max-width: 1440px; transition: padding .3s; }
+:global([data-scrolled]) .headerContainer { padding-block: 9px; }
+.navMenu { gap: clamp(10px,1.25vw,22px); }
+.navLink { white-space: nowrap; font-size: 13px; }
+.navLink[aria-current="location"] { color:#035f4f; }
+.navLink[aria-current="location"]::after { content:""; position:absolute; bottom:-7px; left:0; right:0; height:2px; background:#16a085; border-radius:2px; }
+.menuToggle { display:none; border:1px solid #cce8e2; background:#fff; color:#035f4f; padding:9px 12px; border-radius:9px; font-weight:700; cursor:pointer; }
+@media(max-width:1250px){.weatherWidget{display:none}}
+@media(max-width:1050px){.menuToggle{display:block;margin-left:auto}.navMenu{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;padding:20px 24px;box-shadow:0 18px 30px #035f4f20;flex-direction:column;align-items:stretch}.navMenu[data-open="true"]{display:flex}.navLink{padding:8px}.navLink[aria-current="location"]::after{display:none}}
+@media(max-width:560px){.headerContainer{padding:12px;gap:8px}.brand{gap:7px}.brandTitle{font-size:17px}.brandSubtitle{font-size:8px}.brandLogo{width:32px;height:32px}.btnGetStarted{display:none}.btnSignIn{white-space:nowrap;padding:8px}.navActions{gap:0}}
+
+/* Keep every navigation tab reachable on touch devices, including short landscape screens. */
+@media(max-width:1050px) {
+  .navMenu {
+    max-height: calc(100vh - var(--landing-header-offset, 72px));
+    max-height: calc(100dvh - var(--landing-header-offset, 72px));
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: 12px 16px;
+    gap: 4px;
+    border-top: 1px solid #e4efe9;
+  }
+  .navLink {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 13px;
+    border-radius: 9px;
+  }
+  .navLink[aria-current="location"] {
+    background: #e6f4ee;
+    color: #035f4f;
+    font-weight: 750;
+  }
+  .navLink:active { background: #edf7f2; }
+}

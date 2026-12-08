@@ -100,6 +100,27 @@ test('guard session renewal and portal isolation', async (suite) => {
       assert.equal(location.href, '/guard');
     });
 
+    await suite.test('fresh signed-out guard does not make a refresh request', async () => {
+      authenticate();
+      useAuthStore.getState().clearAuth();
+      localStorage.clear();
+      sessionStorage.clear();
+      let requests = 0;
+      const previousAdapter = axios.defaults.adapter;
+      axios.defaults.adapter = async (config) => {
+        requests++;
+        throw rejected(config);
+      };
+      try {
+        assert.equal(await restoreAuthSession(), false);
+        assert.equal(requests, 0);
+        assert.equal(useAuthStore.getState().isHydrated, true);
+        assert.equal(useAuthStore.getState().isAuthenticated, false);
+      } finally {
+        axios.defaults.adapter = previousAdapter;
+      }
+    });
+
     await suite.test('radio reload restores guard membership and selected society', async () => {
       authenticate();
       await credentialVault.save({ organizationId: org });
@@ -128,24 +149,81 @@ test('guard session renewal and portal isolation', async (suite) => {
       assert.equal(useAuthStore.getState().isAuthenticated, true);
     });
 
+    await suite.test('activity renews an expired JWT before sending it', async () => {
+      authenticate();
+      const claims = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 1 })).toString('base64url');
+      useAuthStore.getState().setAccessToken(`header.${claims}.signature`);
+      const calls: string[] = [];
+      axios.defaults.adapter = async (config) => {
+        calls.push(config.url!.split('/').at(-1)!);
+        return response(config, config.url?.endsWith('/refresh-token') ? { accessToken: 'renewed-access' } : context);
+      };
+      apiClient.defaults.adapter = async (config) => {
+        calls.push(config.url!);
+        assert.equal(config.headers.get('Authorization'), 'Bearer renewed-access');
+        return response(config, { ok: true });
+      };
+      await Promise.all([apiClient.post('/auth/activity'), apiClient.get('/visitor-visits')]);
+      assert.deepEqual(calls.slice(0, 2), ['refresh-token', 'me']);
+      assert.deepEqual(calls.slice(2).sort(), ['/auth/activity', '/visitor-visits']);
+    });
+
+    await suite.test('late 401 for the replaced access token reuses the successful refresh', async () => {
+      authenticate();
+      let refreshes = 0;
+      let releaseLateResponse!: () => void;
+      let markLateRequestSent!: () => void;
+      const lateResponse = new Promise<void>(resolve => { releaseLateResponse = resolve; });
+      const lateRequestSent = new Promise<void>(resolve => { markLateRequestSent = resolve; });
+      axios.defaults.adapter = async (config) => {
+        if (config.url?.endsWith('/refresh-token')) {
+          refreshes++;
+          return response(config, { accessToken: 'renewed-access' });
+        }
+        return response(config, context);
+      };
+      apiClient.defaults.adapter = async (config) => {
+        if (config.headers.get('Authorization') === 'Bearer expired-access') {
+          if (config.url === '/auth/activity') {
+            markLateRequestSent();
+            await lateResponse;
+          }
+          throw rejected(config);
+        }
+        return response(config, { ok: true });
+      };
+      const activity = apiClient.post('/auth/activity');
+      await lateRequestSent;
+      await apiClient.get('/visitor-visits');
+      releaseLateResponse();
+      await activity;
+      assert.equal(refreshes, 1);
+    });
+
     await suite.test('temporary refresh outage preserves session and retries using same rotation ID', async () => {
       authenticate();
       location.pathname = '/walkie-talkie';
+      sessionStorage.setItem('societyos_roles', JSON.stringify(['GUARD']));
+      sessionStorage.setItem('societyos_refresh_token', 'legacy-token');
       const rotations: string[] = [];
       axios.defaults.adapter = async (config) => {
         if (config.url?.endsWith('/auth/refresh-token')) {
-          rotations.push(JSON.parse(config.data).rotationId);
+          const payload = JSON.parse(config.data);
+          assert.equal(payload.refreshToken, 'legacy-token');
+          rotations.push(payload.rotationId);
           if (rotations.length === 1) throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
           return response(config, { accessToken: 'renewed-guard-access' });
         }
         return response(config, context);
       };
+      apiClient.defaults.adapter = async (config) => { throw rejected(config); };
       await assert.rejects(apiClient.get('/visitor-visits'), /Network Error/);
       assert.equal(useAuthStore.getState().isAuthenticated, true);
       assert.equal(location.href, '/guard');
       await refreshAccessSession();
       assert.equal(rotations.length, 2);
       assert.equal(rotations[0], rotations[1]);
+      assert.equal(sessionStorage.getItem('societyos_refresh_token'), null);
     });
 
     await suite.test('confirmed revoked guard session redirects radio to guard login', async () => {
@@ -155,6 +233,8 @@ test('guard session renewal and portal isolation', async (suite) => {
       await assert.rejects(apiClient.get('/visitor-visits'));
       assert.equal(useAuthStore.getState().isAuthenticated, false);
       assert.equal(location.href, '/guard/login');
+      assert.equal((await credentialVault.load()).pendingLogout, undefined);
+      assert.equal(await restoreAuthSession(), false);
     });
 
     for (const portal of ['guard', 'resident'] as const) {

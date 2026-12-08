@@ -4,6 +4,7 @@ import { Badge } from '../common/Badge';
 import { useVisitorStore, useToastStore, useModalStore, useResidentStore, useSocietyStore } from '../../store';
 import { IconCar, IconClock, IconCalendar, IconCheck, IconShare, IconWhatsApp, IconCopy, IconDownload } from '../common/Icons';
 import { getVisitPass, sendVisitPassWhatsApp } from '../../lib/api/visitors.api';
+import { societyDateKey } from '../../lib/calendar';
 
 interface VisitorCardProps {
   visitor: Visitor;
@@ -13,6 +14,9 @@ interface VisitorCardProps {
 export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted = false }) => {
   const visitDate = visitor.visitDate ? new Date(visitor.visitDate) : null;
   const hasVisitDate = visitDate && Number.isFinite(visitDate.getTime());
+  const endDate = societyDateKey(visitor.validityEnd || visitor.visitDate || '');
+  const today = societyDateKey(new Date());
+  const isExpired = Boolean(endDate && today && today > endDate);
   const { approveMyVisitor, rejectMyVisitor } = useVisitorStore();
   const { showToast } = useToastStore();
   const { openModal } = useModalStore();
@@ -126,6 +130,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
   };
 
   const handleOpenPassModal = async () => {
+    if (isExpired) return;
     try {
       const pass = await resolveDigitalPass();
       const hostName = resident?.name || 'Resident';
@@ -159,8 +164,9 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
       id={`visitor-${visitor.id}`}
       tabIndex={-1}
       className="mobile-visitor-card"
-      style={{ cursor: 'pointer', outline: highlighted ? '2px solid var(--pine)' : undefined }}
-      onClick={handleOpenPassModal}
+      data-expired={isExpired || undefined}
+      style={{ cursor: isExpired ? 'default' : 'pointer', outline: highlighted ? '2px solid var(--pine)' : undefined }}
+      onClick={isExpired ? undefined : handleOpenPassModal}
     >
       <div className="mobile-visitor-top">
         <div>
@@ -191,7 +197,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
         </div>
         <Badge
           variant={
-            visitor.status === 'approved'
+            isExpired ? 'neutral' : visitor.status === 'approved'
               ? 'pine'
               : visitor.status === 'checked-in'
               ? 'success'
@@ -200,7 +206,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
               : 'warning'
           }
         >
-          {visitor.status}
+          {isExpired ? 'Expired' : visitor.status}
         </Badge>
       </div>
 
@@ -235,7 +241,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
           <>
             <button
               className="btn btn-sm btn-primary"
-              disabled={isDeciding}
+              disabled={isExpired || isDeciding}
               style={{ flex: 1 }}
               onClick={(e) => {
                 e.stopPropagation();
@@ -246,7 +252,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
             </button>
             <button
               className="btn btn-sm btn-danger"
-              disabled={isDeciding}
+              disabled={isExpired || isDeciding}
               onClick={(e) => {
                 e.stopPropagation();
                 void handleDeny();
@@ -272,7 +278,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
                 e.stopPropagation();
                 handleSharePass();
               }}
-              disabled={isSharing}
+              disabled={isExpired || isSharing}
             >
               <IconShare size={13} />
               <span>{isSharing ? 'Loading...' : 'Share QR Pass'}</span>
@@ -295,7 +301,7 @@ export const VisitorCard: React.FC<VisitorCardProps> = ({ visitor, highlighted =
                 e.stopPropagation();
                 handleSendViaWhatsApp();
               }}
-              disabled={isSendingWhatsApp}
+              disabled={isExpired || isSendingWhatsApp}
             >
               <IconWhatsApp size={14} />
               <span>{isSendingWhatsApp ? 'Sending...' : 'WhatsApp'}</span>

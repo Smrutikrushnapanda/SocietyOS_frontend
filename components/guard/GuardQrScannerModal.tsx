@@ -43,6 +43,7 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
   const [isConfirming, setIsConfirming] = useState(false);
   const confirming = useRef(false);
   const [vehicleNo, setVehicleNo] = useState('');
+  const vehicleInputRef = useRef<HTMLInputElement | null>(null);
   const [gateName, setGateName] = useState('Main Gate Terminal');
 
   // Camera state
@@ -198,8 +199,8 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
     }
     setCameraActive(false);
     setSelectedPass(pass);
-    setVehicleNo(pass.vehicleNo || '');
-    showToast(`QR FastPass Matched: #${pass.passCode} for Flat ${pass.flat}!`);
+    setVehicleNo(pass.vehicleNo ?? '');
+    showToast(`Guest pass verified for ${pass.guestName}.`);
   };
 
   const { verifyToken, scanImage, isVerifying } = useGuestPassScanner(videoRef, cameraActive && !selectedPass, handleSelectPass);
@@ -664,7 +665,7 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
                 >
                   <div>
                     <strong style={{ fontSize: '0.875rem', color: 'var(--pine-dark)' }}>
-                      Pass #{selectedPass.passCode}
+                      Guest pass verified
                     </strong>
                     <div style={{ fontSize: '0.6875rem', color: 'var(--neutral)' }}>
                       Pre-cleared by Host Resident
@@ -685,9 +686,13 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
                     <strong>{selectedPass.phone}</strong>
                   </div>
                   <div className="verified-data-item">
+                    <label>Destination Building</label>
+                    <strong style={{ color: 'var(--pine)' }}>{selectedPass.building || 'Not assigned'}</strong>
+                  </div>
+                  <div className="verified-data-item">
                     <label>Destination Flat</label>
                     <strong style={{ color: 'var(--pine)' }}>
-                      Flat {selectedPass.flat} ({selectedPass.resident || 'Host Resident'})
+                      Flat {selectedPass.flat}
                     </strong>
                   </div>
                   <div className="verified-data-item">
@@ -716,19 +721,25 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
               {/* Guard Input: Vehicle Plate */}
               <div className="form-group" style={{ marginBottom: '12px' }}>
                 <label
+                  htmlFor="guard-scanned-vehicle"
                   className="form-label"
                   style={{ fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
                   <IconCar size={14} />
                   <span>Vehicle Registration Number Plate (Optional):</span>
                 </label>
+                <div style={{ display: 'flex', alignItems: 'stretch', gap: '8px' }}>
                 <input
                   className="input"
                   id="guard-scanned-vehicle"
+                  ref={vehicleInputRef}
                   value={vehicleNo}
-                  onChange={(e) => setVehicleNo(e.target.value)}
+                  onChange={(e) => setVehicleNo(e.target.value.toUpperCase())}
+                  maxLength={24}
                   placeholder="e.g. MH-02-CB-1234 (Leave blank if Pedestrian/Cab)"
                   style={{
+                    flex: '1 1 0',
+                    minWidth: 0,
                     fontSize: '0.875rem',
                     textTransform: 'uppercase',
                     fontFamily: 'monospace',
@@ -736,6 +747,21 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
                     borderColor: 'var(--pine)'
                   }}
                 />
+                  {selectedPass.vehicleNo && (
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-label="Change vehicle registration number"
+                      onClick={() => {
+                        vehicleInputRef.current?.focus();
+                        vehicleInputRef.current?.select();
+                      }}
+                      style={{ flexShrink: 0, padding: '0 12px', color: 'var(--pine)', border: '1px solid var(--pine)', borderRadius: 'var(--radius-sm)', fontSize: '0.8125rem', fontWeight: 700 }}
+                    >
+                      Change
+                    </button>
+                  )}
+                </div>
                 <span
                   style={{
                     fontSize: '0.65rem',
@@ -744,7 +770,7 @@ export const GuardQrScannerModal: React.FC<GuardQrScannerModalProps> = ({
                     display: 'block'
                   }}
                 >
-                  Name &amp; phone are pre-verified. Only log vehicle plate if guest arrived in car/bike.
+                  {selectedPass.vehicleNo ? 'Provided by resident. You can edit or clear this number.' : 'Only enter a number if the guest arrived in a vehicle.'}
                 </span>
               </div>
 

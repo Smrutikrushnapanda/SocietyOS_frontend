@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterValidGuestPasses, isGuardQueueVisitor } from './guard-passes';
+import { filterValidGuestPasses, formatGuardCountdown, guardApprovalRemaining, isGuardEnteredToday, isGuardQueueVisitor } from './guard-passes';
 import type { Visitor } from '../types/visitor';
 
 const start = Date.parse('2026-11-20T10:00:00Z');
@@ -17,6 +17,36 @@ test('guest leaves queue at exact expiry even if visit remains confirmed', () =>
   assert.equal(guest.status, 'approved');
 });
 
+test('today entered counts actual check-ins and departures on the current IST day only', () => {
+  const midnight = Date.parse('2026-12-08T18:30:00Z');
+  const now = midnight + 60000;
+  const entered: Visitor = { ...guest, status: 'checked-in', checkedInAtIso: new Date(midnight).toISOString() };
+  assert.equal(isGuardEnteredToday(entered, now), true);
+  assert.equal(isGuardEnteredToday({ ...entered, status: 'checked-out' }, now), true);
+  assert.equal(isGuardEnteredToday({ ...entered, checkedInAtIso: new Date(midnight - 1).toISOString() }, now), false);
+  assert.equal(isGuardEnteredToday({ ...entered, checkedInAtIso: new Date(now + 1000).toISOString() }, now), false);
+  assert.equal(isGuardEnteredToday({ ...entered, checkedInAtIso: undefined, visitDate: new Date(now).toISOString() }, now), false);
+  assert.equal(isGuardEnteredToday({ ...entered, checkedInAtIso: 'invalid' }, now), false);
+  assert.equal(isGuardEnteredToday({ ...guest, visitDate: new Date(now).toISOString() }, now), false);
+  assert.equal(isGuardQueueVisitor(entered, now), false);
+});
+test('walk-ins are restricted to the current Indian calendar day, including midnight UTC offset', () => {
+  const visitor: Visitor = { ...guest, isPreApproved: false, passStatus: undefined, validityStart: undefined, validityEnd: undefined, status: 'requested', visitDate: '2026-12-08T18:29:59Z' };
+  assert.equal(isGuardQueueVisitor(visitor, Date.parse('2026-12-08T18:29:59Z')), true);
+  assert.equal(isGuardQueueVisitor(visitor, Date.parse('2026-12-08T18:30:00Z')), false);
+  assert.equal(isGuardQueueVisitor({ ...visitor, status: 'approved' }, Date.parse('2026-12-08T18:30:00Z')), false);
+  assert.equal(isGuardQueueVisitor({ ...visitor, visitDate: '2026-12-08T18:30:00Z' }, Date.parse('2026-12-08T18:29:59Z')), false);
+  assert.equal(isGuardQueueVisitor({ ...visitor, visitDate: undefined }, Date.parse('2026-12-08T18:29:59Z')), false);
+});
+test('countdown uses original request timestamp, reaches zero at ten minutes and never restarts on refresh', () => {
+  const visitor: Visitor = { ...guest, status: 'requested', requestedAtIso: new Date(start).toISOString() };
+  assert.equal(guardApprovalRemaining(visitor, start), 600);
+  assert.equal(formatGuardCountdown(guardApprovalRemaining(visitor, start + 1000)), '09:59');
+  assert.equal(guardApprovalRemaining(visitor, start + 599999), 1);
+  assert.equal(guardApprovalRemaining(visitor, start + 600000), 0);
+  assert.equal(guardApprovalRemaining(visitor, start + 900000), 0);
+});
+
 test('future guest enters queue at validity start', () => {
   assert.equal(isGuardQueueVisitor(guest, start - 1), false);
   assert.equal(isGuardQueueVisitor(guest, start), true);
@@ -29,7 +59,7 @@ test('revoked, expired and invalid pass data never appear as ready for entry', (
 });
 
 test('ordinary walk-ins retain existing approval workflow', () => {
-  const visitor: Visitor = { id: 'walk-in', name: 'Guest', phone: '', purpose: 'Visit', flat: 'A-101', status: 'requested' };
+  const visitor: Visitor = { id: 'walk-in', name: 'Guest', phone: '', purpose: 'Visit', flat: 'A-101', status: 'requested', visitDate: new Date(start).toISOString(), requestedAtIso: new Date(start).toISOString() };
   assert.equal(isGuardQueueVisitor(visitor, end), true);
   assert.equal(isGuardQueueVisitor({ ...visitor, status: 'approved' }, end), true);
   for (const status of ['checked-in', 'checked-out', 'denied'] as const) assert.equal(isGuardQueueVisitor({ ...visitor, status }, end), false);

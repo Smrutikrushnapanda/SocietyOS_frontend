@@ -1,6 +1,9 @@
 'use client';
 
 import React from 'react';
+import LandingMotion from './motion/LandingMotion';
+import s from './LandingPage.module.css';
+import 'lenis/dist/lenis.css';
 import Navbar from './sections/Navbar';
 import HeroSection from './sections/HeroSection';
 import SecuritySection from './sections/SecuritySection';
@@ -14,17 +17,10 @@ import FooterSection from './sections/FooterSection';
 
 export default function LandingPage() {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: '#ffffff',
-        color: '#0f172a',
-        fontFamily:
-          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-        overflowX: 'hidden',
-      }}
-    >
+    <div className={s.page} data-landing>
+      <LandingMotion />
       <Navbar />
+      <main>
       <HeroSection />
       <SecuritySection />
       <MobileAppSection />
@@ -33,6 +29,7 @@ export default function LandingPage() {
       <TestimonialsSection />
       <FaqSection />
       <ContactSection />
+      </main>
       <FooterSection />
     </div>
   );

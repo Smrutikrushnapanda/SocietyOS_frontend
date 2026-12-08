@@ -6,7 +6,7 @@ import { PortalAccessError, resolvePortalContext } from './portal-access';
 const url = (path: string) => `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/v1/auth/${path}`;
 const unwrap = (value: any) => value?.data !== undefined ? value.data : value;
 export const sessionRejected = (error: unknown) => error instanceof PortalAccessError || (axios.isAxiosError(error) && error.response?.status === 401);
-let refresh: { portal: string; promise: Promise<string> } | null = null;
+let refresh: { portal: string; version: number; promise: Promise<string> } | null = null;
 
 export async function flushPendingLogout(): Promise<void> {
   const stored = await credentialVault.load();
@@ -31,16 +31,18 @@ export async function discardLoginSession(refreshToken?: string): Promise<void> 
 
 export function refreshAccessSession(): Promise<string> {
   const portal = sessionPortal();
-  if (refresh?.portal === portal) return refresh.promise;
   const version = useAuthStore.getState().sessionVersion;
+  if (refresh?.portal === portal && refresh.version === version) return refresh.promise;
   const current = () => sessionPortal() === portal && !useAuthStore.getState().logoutInProgress && useAuthStore.getState().sessionVersion === version;
   const work = async () => {
     if (!current()) throw new Error('Session changed');
     const stored = await credentialVault.load();
+    if (!current()) throw new Error('Session changed');
     stored.organizationId = localStorage.getItem(`societyos:${portal}:organization`) || stored.organizationId;
     if (stored.pendingLogout) throw new Error('Signed out');
     const rotationId = stored.rotationId || crypto.randomUUID();
     await credentialVault.save({ ...stored, rotationId });
+    if (!current()) throw new Error('Session changed');
     const response = await axios.post(url('refresh-token'), { refreshToken: stored.refreshToken, rotationId }, { withCredentials: true, headers: sessionHeaders(), timeout: 15000 });
     const result = unwrap(response.data);
     if (!current()) throw new Error('Session changed');
@@ -48,7 +50,6 @@ export function refreshAccessSession(): Promise<string> {
     // Save rotated credential before publishing access state or issuing other requests.
     await credentialVault.save({ refreshToken: result.refreshToken, organizationId: stored.organizationId });
     if (!current()) throw new Error('Session changed');
-    useAuthStore.getState().setAccessToken(result.accessToken);
     const responseMe = await axios.get(url('me'), { headers: {
       ...sessionHeaders(),
       Authorization: `Bearer ${result.accessToken}`,
@@ -63,12 +64,11 @@ export function refreshAccessSession(): Promise<string> {
       throw error;
     }
     useAuthStore.getState().setAuth({ accessToken: result.accessToken, refreshToken: sessionMode === 'native' ? result.refreshToken : undefined, backendUser: context.user, memberships: context.memberships, organizationId });
-    useAuthStore.getState().setAuthContext(context, organizationId);
     return result.accessToken as string;
   };
   const promise: Promise<string> = (async () => typeof navigator !== 'undefined' && navigator.locks ? await navigator.locks.request(`societyos-session:${portal}`, work) : await work())()
     .finally(() => { if (refresh?.promise === promise) refresh = null; });
-  refresh = { portal, promise };
+  refresh = { portal, version, promise };
   return promise;
 }
 
@@ -80,6 +80,11 @@ export async function restoreAuthSession(): Promise<boolean> {
     const stored = await credentialVault.load();
     if (stored.pendingLogout) { void flushPendingLogout().catch(() => {}); return false; }
     if (sessionMode === 'native' && !stored.refreshToken) return false;
+    // A fresh browser has no refresh cookie to restore. Portal-scoped
+    // metadata is written on login/rotation; a legacy token is also eligible.
+    // Do not send a speculative refresh request for a signed-out visitor.
+    if (sessionMode === 'cookie' && !stored.refreshToken &&
+        stored.organizationId === undefined && !stored.rotationId) return false;
     if (stored.organizationId) useAuthStore.setState({ organizationId: stored.organizationId });
     await refreshAccessSession();
     return true;

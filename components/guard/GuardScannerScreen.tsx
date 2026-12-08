@@ -43,6 +43,7 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
   const [isConfirming, setIsConfirming] = useState(false);
   const confirming = useRef(false);
   const [vehicleNo, setVehicleNo] = useState('');
+  const vehicleInputRef = useRef<HTMLInputElement | null>(null);
   const [gateName, setGateName] = useState('Main Gate Terminal');
 
   // Camera state
@@ -198,8 +199,8 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
     }
     setCameraActive(false);
     setSelectedPass(pass);
-    setVehicleNo(pass.vehicleNo || '');
-    showToast(`QR FastPass Matched: #${pass.passCode} for Flat ${pass.flat}!`);
+    setVehicleNo(pass.vehicleNo ?? '');
+    showToast(`Guest pass verified for ${pass.guestName}.`);
   };
 
   const { verifyToken, scanImage, isVerifying } = useGuestPassScanner(videoRef, cameraActive && !selectedPass, handleSelectPass);
@@ -643,7 +644,7 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
               >
                 <div>
                   <strong style={{ fontSize: '1rem', color: 'var(--pine-dark)', display: 'block' }}>
-                    Pass #{selectedPass.passCode}
+                    Guest pass verified
                   </strong>
                   <div style={{ fontSize: '0.75rem', color: 'var(--neutral)' }}>
                     Pre-cleared by Resident ({selectedPass.resident || 'Host Resident'})
@@ -663,6 +664,10 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
                 <div className="verified-data-item">
                   <label style={{ fontSize: '0.6875rem', color: 'var(--neutral)', textTransform: 'uppercase', display: 'block' }}>Phone Number</label>
                   <strong style={{ fontSize: '0.875rem' }}>{selectedPass.phone}</strong>
+                </div>
+                <div className="verified-data-item">
+                  <label style={{ fontSize: '0.6875rem', color: 'var(--neutral)', textTransform: 'uppercase', display: 'block' }}>Destination Building</label>
+                  <strong style={{ color: 'var(--pine)', fontSize: '0.9375rem' }}>{selectedPass.building || 'Not assigned'}</strong>
                 </div>
                 <div className="verified-data-item">
                   <label style={{ fontSize: '0.6875rem', color: 'var(--neutral)', textTransform: 'uppercase', display: 'block' }}>Destination Flat</label>
@@ -697,25 +702,46 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
             <div className="card" style={{ padding: '14px', background: 'var(--surface)', marginBottom: '16px' }}>
               <div className="form-group" style={{ marginBottom: '12px' }}>
                 <label
+                  htmlFor="guard-scanned-vehicle"
                   className="form-label"
                   style={{ fontSize: '0.8125rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
                   <IconCar size={16} />
                   <span>Vehicle Registration Number Plate (Optional):</span>
                 </label>
+                <div style={{ display: 'flex', alignItems: 'stretch', gap: '8px' }}>
                 <input
                   className="input"
                   id="guard-scanned-vehicle"
+                  ref={vehicleInputRef}
                   value={vehicleNo}
-                  onChange={(e) => setVehicleNo(e.target.value)}
+                  onChange={(e) => setVehicleNo(e.target.value.toUpperCase())}
+                  maxLength={24}
                   placeholder="e.g. MH-02-CB-1234"
                   style={{
+                    flex: '1 1 0',
+                    minWidth: 0,
                     fontSize: '0.9375rem',
                     textTransform: 'uppercase',
                     fontFamily: 'monospace',
                     fontWeight: 700
                   }}
                 />
+                  {selectedPass.vehicleNo && (
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-label="Change vehicle registration number"
+                      onClick={() => {
+                        vehicleInputRef.current?.focus();
+                        vehicleInputRef.current?.select();
+                      }}
+                      style={{ flexShrink: 0, padding: '0 12px', color: 'var(--pine)', border: '1px solid var(--pine)', borderRadius: 'var(--radius-sm)', fontSize: '0.8125rem', fontWeight: 700 }}
+                    >
+                      Change
+                    </button>
+                  )}
+                </div>
                 <span
                   style={{
                     fontSize: '0.6875rem',
@@ -724,7 +750,7 @@ export const GuardScannerScreen: React.FC<GuardScannerScreenProps> = ({
                     display: 'block'
                   }}
                 >
-                  Identity pre-verified. Only log plate if visitor arrived in vehicle.
+                  {selectedPass.vehicleNo ? 'Provided by resident. You can edit or clear this number.' : 'Only enter a number if the guest arrived in a vehicle.'}
                 </span>
               </div>
 

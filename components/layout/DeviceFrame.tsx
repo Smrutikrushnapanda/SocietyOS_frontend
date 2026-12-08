@@ -17,11 +17,13 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({ children }) => {
   useSessionLifecycle();
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
+  const isSuperAdmin = pathname === '/super-admin' || pathname?.startsWith('/super-admin/');
   const isAuthPage = pathname === '/' || pathname === '/login' || pathname?.includes('/login');
   const isResidentPortal = ['/resident', '/visitors', '/complaints', '/notices', '/payments', '/amenities/bookings'].includes(pathname ?? '');
 
-  // Admin Dashboard & Auth Login Pages are full desktop/responsive apps — bypass mobile device frame
-  if (isAdmin || isAuthPage) {
+  // Both administration portals and auth pages use the responsive web layout.
+  // Only the mobile portals should render inside the phone preview.
+  if (isAdmin || isSuperAdmin || isAuthPage) {
     return (
       <ErrorBoundary>
         {children}

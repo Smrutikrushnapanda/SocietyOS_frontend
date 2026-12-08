@@ -26,7 +26,8 @@ export function useGuestPassScanner(video: RefObject<HTMLVideoElement | null>, a
       callback.current({
         id: pass.passId, visitId: pass.visitId, passCode: pass.passCode, qrToken: pass.qrToken,
         guestName: pass.visitorName, phone: pass.visitorPhone, resident: pass.residentName,
-        flat: pass.flat || 'Registered Unit', purpose: pass.purpose,
+        flat: pass.flat || 'Registered Unit', building: pass.building ?? null,
+        purpose: pass.purpose, vehicleNo: pass.vehiclePlate ?? null,
         startDate: pass.validityStart, endDate: pass.validityEnd,
         validityDisplay: `${new Date(pass.validityStart).toLocaleString()} – ${new Date(pass.validityEnd).toLocaleString()}`,
         gate: '', status: 'Active',

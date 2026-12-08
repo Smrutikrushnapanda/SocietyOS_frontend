@@ -9,6 +9,39 @@
 import apiClient, { ApiError } from './client';
 import { useAuthStore } from '../../store/useAuthStore';
 
+export interface VisitorEntryBuilding {
+  id: string;
+  name: string;
+  code?: string | null;
+}
+
+export interface VisitorEntryFlat {
+  id: string;
+  building_id: string;
+  flat_identifier: string;
+  flat_type?: string | null;
+  host_resident_id: string | null;
+}
+
+export interface VisitorEntryDirectory {
+  buildings: VisitorEntryBuilding[];
+  flats: VisitorEntryFlat[];
+}
+
+const pendingDirectories = new Map<string, Promise<VisitorEntryDirectory>>();
+
+export function getVisitorEntryDirectory(): Promise<VisitorEntryDirectory> {
+  const auth = useAuthStore.getState();
+  const scope = JSON.stringify([auth.backendUser?.id, auth.organizationId, auth.sessionVersion]);
+  const pending = pendingDirectories.get(scope);
+  if (pending) return pending;
+  const request = apiClient.get<VisitorEntryDirectory>('/visitors/entry-directory')
+    .then(({ data }) => data)
+    .finally(() => pendingDirectories.delete(scope));
+  pendingDirectories.set(scope, request);
+  return request;
+}
+
 export interface BackendVisitor {
   id: string;
   organization_id: string;
@@ -26,11 +59,13 @@ export interface BackendVisitorVisit {
   host_resident_id?: string;
   visit_status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
   visit_purpose?: string | null;
+  vehicle_plate?: string | null;
   expected_entry_time?: string | null;
   actual_entry_time?: string | null;
   createdAt?: string;
   updatedAt?: string;
   visitor?: BackendVisitor;
+  host_resident?: { id: string; flat?: { id: string; flat_identifier: string; building?: { id: string; name: string } } | null } | null;
   pass?: BackendVisitorPass | null;
 }
 
@@ -41,6 +76,7 @@ export interface PreApproveVisitorVisitPayload {
   visit_purpose?: string;
   expected_entry_time?: string;
   validity_end?: string;
+  vehicle_plate?: string | null;
   visitor_id?: string;
 }
 
@@ -89,7 +125,9 @@ export interface CreateVisitorVisitPayload {
 
 export interface UpdateVisitorVisitPayload {
   pass_token?: string;
+  vehicle_plate?: string | null;
   check_in?: boolean;
+  manual_verified?: boolean;
   visit_status?: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
   visit_purpose?: string;
   expected_entry_time?: string;
@@ -287,6 +325,7 @@ export interface VisitPassDetails {
   purpose: string;
   status: string;
   flat?: string;
+  vehiclePlate?: string | null;
 }
 
 export interface SendPassWhatsAppResult {
@@ -326,6 +365,7 @@ export async function sendVisitPassWhatsApp(visitId: string): Promise<SendPassWh
 
 export interface ValidatedVisitorPass extends Omit<VisitPassDetails, 'qrImageData'> {
   residentName: string;
+  building?: string | null;
 }
 
 export async function validateVisitorPass(token: string): Promise<ValidatedVisitorPass> {

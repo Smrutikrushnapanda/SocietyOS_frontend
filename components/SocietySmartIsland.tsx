@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import apiClient from '../lib/api/client';
 import { residentPreview } from '../lib/api/resident-feeds.api';
-import { markNotificationRead, markAllNotificationsRead, NotificationItem } from '../lib/api/notifications.api';
+import { markNotificationRead, NotificationItem } from '../lib/api/notifications.api';
 import { BackendVisitorVisit } from '../lib/api/visitors.api';
 import { BackendComplaint } from '../types/complaint';
 import { useAuthStore, useModalStore, useNotificationStore } from '../store';
-import { buildIslandEvents, eligibleEvents, IslandEvent } from '../lib/smart-island/events';
+import { buildIslandEvents, eligibleEvents, IslandEvent, latestIslandEvents } from '../lib/smart-island/events';
 import { useEventRotation } from '../hooks/useEventRotation';
 
 interface Props {
@@ -15,6 +15,11 @@ interface Props {
   onOpenRequest: (id: string) => void;
   onOpenVisitors?: (id?: string) => void;
   onOpenNotice?: (id?: string) => void;
+}
+function islandTime(date: string) {
+  const value = new Date(date);
+  if (!date || Number.isNaN(value.getTime())) return '';
+  return value.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 }
 export function SocietySmartIsland(props: Props) {
   const organizationId = useAuthStore(state => state.organizationId);
@@ -33,6 +38,34 @@ function IslandBellIcon() {
     <path d="M10 22h4" />
   </svg>;
 }
+function IslandScrollingText({ children, className = '', onDurationChange }: {
+  children: React.ReactNode;
+  className?: string;
+  onDurationChange?: (duration: number) => void;
+}) {
+  const viewport = useRef<HTMLSpanElement>(null);
+  const track = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(0);
+  useEffect(() => {
+    const container = viewport.current;
+    const content = track.current;
+    if (!container || !content) return;
+    const measure = () => {
+      const distance = Math.max(0, Math.ceil(content.scrollWidth - container.clientWidth));
+      setOverflow(previous => previous === distance ? previous : distance);
+      const duration = Math.max(2200, 1200 + distance * 25);
+      onDurationChange?.(distance > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.max(3000, duration + 200) : 3000);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [onDurationChange]);
+  return <span ref={viewport} className={`island-scrolling-text ${className}`} data-overflow={overflow > 0}
+    style={{ '--island-scroll-distance': `-${overflow}px`, '--island-scroll-duration': `${Math.max(2200, 1200 + overflow * 25)}ms` } as React.CSSProperties}>
+    <span ref={track} className="island-scroll-track">{children}</span>
+  </span>;
+}
 function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePresentation = false }: Props) {
   const permissions = useAuthStore(state => state.permissions);
   const { activeModal, openModal } = useModalStore();
@@ -45,6 +78,7 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
   const [error, setError] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [bellRinging, setBellRinging] = useState(false);
+  const [rotationDelay, setRotationDelay] = useState(3000);
   const [preview, setPreview] = useState(false);
   const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressing = useRef(false);
@@ -60,8 +94,9 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
   const canTrack = permissions.includes('complaint:my');
   const canNotify = permissions.includes('notification:read');
   const canVisit = permissions.includes('visitor:my');
-  const currentId = useEventRotation(events, expanded || interacting || hidden || !!activeModal);
-  const event = events.find(item => item.id === currentId);
+  const latest = React.useMemo(() => latestIslandEvents(events), [events]);
+  const currentId = useEventRotation(latest, expanded || interacting || hidden || !!activeModal, rotationDelay);
+  const event = latest.find(item => item.id === currentId) ?? latest[0];
   const critical = events.some(item => item.critical);
 
   useEffect(() => {
@@ -80,7 +115,6 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
       if (audioContextRef.current && audioContextRef.current.state !== 'closed') void audioContextRef.current.close();
     };
   }, []);
-
   const playNotificationBell = useCallback(() => {
     const audio = audioContextRef.current;
     if (!audio || audio.state !== 'running') return;
@@ -189,14 +223,18 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
   const collapse = useCallback(() => {
     expandedRef.current = false;
     setExpanded(false);
+    if (previewTimer.current) { clearTimeout(previewTimer.current); previewTimer.current = null; }
     setPreview(false);
     pressing.current = false;
     setInteracting(false);
     sources.current.notifications = sources.current.notifications.filter(notification => !notification.is_read);
     setEvents(buildIslandEvents(sources.current.requests, sources.current.notifications, sources.current.visits));
   }, []);
+  useEffect(() => useModalStore.subscribe(state => {
+    if (state.activeModal && expandedRef.current) collapse();
+  }), [collapse]);
   useEffect(() => {
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) collapse(); };
+    const outside = (event: PointerEvent) => { if (expandedRef.current && !root.current?.contains(event.target as Node)) collapse(); };
     const release = () => { if (pressing.current) { pressing.current = false; if (!expandedRef.current) setInteracting(false); } };
     const visibility = () => { if (document.hidden) release(); };
     document.addEventListener('pointerdown', outside);
@@ -212,17 +250,19 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
       await markNotificationRead(item.notificationId);
       const current = useAuthStore.getState();
       if (current.organizationId !== scope.organizationId || current.backendUser?.id !== scope.backendUser?.id) return;
-      sources.current.notifications = expandedRef.current
-        ? sources.current.notifications.map(notification => notification.id === item.notificationId ? { ...notification, is_read: true } : notification)
-        : sources.current.notifications.filter(notification => notification.id !== item.notificationId);
+      sources.current.notifications = sources.current.notifications.filter(notification => notification.id !== item.notificationId);
       setEvents(buildIslandEvents(sources.current.requests, sources.current.notifications, sources.current.visits, expandedRef.current));
       useNotificationStore.setState(state => ({ notifications: state.notifications.map(n => n.id === item.notificationId ? { ...n, is_read: true } : n), unreadCount: Math.max(0, state.unreadCount - 1) }));
     } catch { setError(true); }
     finally { readingRef.current = false; setReading(null); }
   };
-  const open = async (item: IslandEvent) => {
+  const openNotifications = () => {
     collapse();
-    if (item.notificationId && item.unread) await read(item);
+    openModal('notifications');
+  };
+  const open = (item: IslandEvent) => {
+    collapse();
+    if (item.notificationId && item.unread) void read(item);
     if (item.complaintId) onOpenRequest(item.complaintId);
     else if (item.target === 'visitors' && onOpenVisitors) onOpenVisitors(item.visitId);
     else if (item.target === 'notices' && onOpenNotice) onOpenNotice(item.noticeId);
@@ -245,32 +285,23 @@ function IslandContent({ onOpenRequest, onOpenVisitors, onOpenNotice, nativePres
         expandedRef.current = true;
         setExpanded(true);
         setEvents(buildIslandEvents(sources.current.requests, sources.current.notifications, sources.current.visits, true));
-        if (canNotify && unreadCount > 0) {
-          const scope = useAuthStore.getState();
-          void markAllNotificationsRead().then(() => {
-            const current = useAuthStore.getState();
-            if (current.organizationId !== scope.organizationId || current.backendUser?.id !== scope.backendUser?.id) return;
-            sources.current.notifications = sources.current.notifications.map(notification => ({ ...notification, is_read: true }));
-            useNotificationStore.setState(state => ({ unreadCount: 0, notifications: state.notifications.map(notification => ({ ...notification, is_read: true })) }));
-            setEvents(buildIslandEvents(sources.current.requests, sources.current.notifications, sources.current.visits, expandedRef.current));
-          }).catch(() => setError(true));
-        }
       }}>
-      {event ? <>{bellRinging ? <IslandBellIcon /> : <IslandIcon name={event.icon} className="island-type-icon" />}<span className="island-unread-count" aria-live="polite" aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : undefined}>{unreadCount > 0 ? unreadCount : ''}</span><span className="island-accessible-title">{event.title}</span></> : <span className="island-status">{offline ? 'Offline' : loading ? 'Loading updates…' : 'No active updates'}</span>}
+      {expanded ? <><span className="island-expanded-heading">Society updates</span><span className="island-collapse-label">Close <span aria-hidden="true">×</span></span></> : event ? <>{bellRinging ? <IslandBellIcon /> : <IslandIcon name={event.icon} className="island-type-icon" />}<IslandScrollingText key={event.id} className="island-status island-accessible-title" onDurationChange={setRotationDelay}>{event.title}</IslandScrollingText>{unreadCount > 0 && <span className="island-unread-count" aria-live="polite">{unreadCount > 99 ? '99+' : unreadCount}</span>}<span className="island-toggle-chevron" aria-hidden="true">⌄</span></> : <IslandScrollingText className="island-status">{offline ? 'Offline' : loading ? 'Loading updates…' : 'No active updates'}</IslandScrollingText>}
     </button>
-    <button className="island-critical" aria-hidden={!critical || !expanded} inert={!critical || !expanded} onClick={() => openModal('notifications')}><IslandIcon name="alert" /> Critical alert — open notification center</button>
+    <button className="island-critical" aria-hidden={!critical || !expanded} inert={!critical || !expanded} onClick={openNotifications}><IslandIcon name="alert" /><IslandScrollingText className="island-status">Critical alert — open notification center</IslandScrollingText></button>
     <div id="smart-island-panel" className="smart-island-details" aria-hidden={!expanded} inert={!expanded}>
-      <div className="island-panel-header"><strong>Society updates</strong><button onClick={collapse}>Collapse</button></div>
+      <div className="island-panel-header"><span>Latest updates</span><span>{latest.length} of {events.length}</span></div>
       {(offline || error) && <p role="status">{offline ? 'Offline. Showing last received updates.' : 'Some updates could not be refreshed. Retrying automatically.'}</p>}
-      {!events.length && <p>{loading ? 'Loading updates…' : 'No active updates.'}</p>}
-      {events.map(item => <article key={item.id} className="island-event">
-        <button className="island-event-link" onClick={() => void open(item)}><IslandIcon name={item.icon} /><strong>{item.title}</strong></button>
-        <p>{item.body}</p><small>{item.category} · {item.unread ? 'Unread' : item.notificationId ? 'Read' : 'Active request'}</small>
-        {item.reference && <small>Reference: {item.reference}</small>}
-        {item.date && <time dateTime={item.date}>{new Date(item.date).toLocaleString()}</time>}
-        {item.notificationId && item.unread && canNotify && <button disabled={reading !== null} onClick={() => void read(item)}>{reading === item.id ? 'Marking read…' : 'Mark as read'}</button>}
+      {!latest.length && <p>{loading ? 'Loading updates…' : 'No active updates.'}</p>}
+      {latest.map(item => <article key={item.id} className="island-event" data-event-id={item.id}>
+        <button className="island-event-link" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
+          <span className="island-event-icon"><IslandIcon name={item.icon} /></span>
+          <span className="island-event-copy"><strong><IslandScrollingText>{item.title}</IslandScrollingText></strong><IslandScrollingText className="island-event-body">{item.body}</IslandScrollingText><IslandScrollingText className="island-event-meta"><span>{item.pendingApproval ? 'Pending approval' : item.notificationId && item.unread ? 'Unread' : item.notificationId ? 'Read' : 'Active request'}</span>{islandTime(item.date) && <time dateTime={item.date}>{islandTime(item.date)}</time>}</IslandScrollingText></span>
+          <span className="island-event-chevron" aria-hidden="true">›</span>
+        </button>
+        {item.notificationId && item.unread && canNotify && <button className="island-mark-read" disabled={reading !== null} onClick={() => void read(item)}>{reading === item.id ? 'Marking read…' : 'Mark as read'}</button>}
       </article>)}
-      <button onClick={() => openModal('notifications')}>Open notification center</button>
+      <button className="island-center-link" onClick={openNotifications}>Open notification center <span aria-hidden="true">›</span></button>
     </div>
   </aside>;
 }

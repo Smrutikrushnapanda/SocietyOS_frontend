@@ -1,126 +1,139 @@
 'use client';
 
-import React from 'react';
+import LandingIcon, { type LandingIconName } from '../LandingIcon';
+import CountUp from '../motion/CountUp';
 import s from './AccountingSection.module.css';
 
-const ACCOUNTING_POINTS = [
+const ACCOUNTING_POINTS: { icon: LandingIconName; title: string; desc: string }[] = [
   {
-    icon: '🧾',
+    icon: 'receipt',
     title: 'Automated Dues Generation',
     desc: 'Configure sq. ft rates, flat formula fees, and auto-dispatch digital invoices with WhatsApp notifications.',
   },
   {
-    icon: '💳',
+    icon: 'card',
     title: 'Integrated Payment Gateway (UPI / Cards)',
     desc: 'Residents pay instantly via QR, Google Pay, or Credit Cards with zero manual ledger reconciliation.',
   },
   {
-    icon: '📈',
+    icon: 'trendUp',
     title: 'Society Expense Tracking & Vouchers',
     desc: 'Log generator diesel expenses, security agency payments, and maintenance costs with committee approval.',
   },
   {
-    icon: '📑',
+    icon: 'files',
     title: 'Comprehensive Financial Reports',
     desc: 'One-click balance sheets, income vs. expense statements, defaulter summaries, and Excel audit sheets.',
   },
   {
-    icon: '🔒',
+    icon: 'lock',
     title: 'Tamper-proof Audit Logs',
     desc: 'Every fee modification, waiver, or ledger update is stamped with the committee member’s digital signature.',
   },
 ];
 
+const METRICS: { label: string; value: string; detail: string; icon: LandingIconName; tone: string }[] = [
+  { label: 'Pending arrears', value: '₹1,96,920', detail: '42 flats pending', icon: 'receipt', tone: 'amber' },
+  { label: 'Society expenses', value: '₹7,12,000', detail: 'This month', icon: 'card', tone: 'rose' },
+  { label: 'Sinking reserve', value: '₹54,20,000', detail: 'Reserve fund', icon: 'shield', tone: 'green' },
+];
+
+const dueAmount = 1442000;
+const collectedAmount = 1245080;
+const expenseAmount = 712000;
+const collectedPercent = Math.round(collectedAmount / dueAmount * 100);
+const CASH_FLOW = [
+  { label: 'Maintenance collections', value: '₹12,45,080', ratio: collectedAmount / dueAmount * 100, tone: 'collection' },
+  { label: 'Monthly expenses', value: '₹7,12,000', ratio: expenseAmount / dueAmount * 100, tone: 'expense' },
+];
+
 export default function AccountingSection() {
   return (
-    <section id="accounting" className={s.section}>
+    <section id="accounting" className={s.section} aria-labelledby="accounting-title">
       <div className={s.container}>
+        <header className={s.sectionHeader}>
+          <div>
+            <div className={s.badge}><LandingIcon name="chart" size={14} /> Transparent &amp; Simple</div>
+            <h2 id="accounting-title" className={s.title}>Easy Accounting &amp;<br className={s.titleBreak} /><span>Financial Management</span></h2>
+          </div>
+          <p className={s.desc}>Eliminate paper receipts and manual spreadsheets. Track maintenance collections, vendor payments, and society reserves in one clear audit dashboard.</p>
+        </header>
+
         <div className={s.grid}>
-          {/* Left Financial Visual Card */}
-          <div className={s.visualCard}>
-            <div className={s.cardHead}>
-              <div>
-                <span
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: '750',
-                    color: '#64748b',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                  }}
-                >
-                  Financial Overview
-                </span>
-                <div style={{ fontSize: '22px', fontWeight: '850', color: '#0f172a' }}>
-                  October 2026 Summary
+          <div className={s.dashboard} aria-label="Illustrative society financial dashboard">
+            <div className={s.dashboardHeader}>
+              <div className={s.dashboardIdentity}>
+                <div className={s.dashboardLogo}><LandingIcon name="chart" size={24} /></div>
+                <div><span className={s.dashboardEyebrow}>SOCIETYOS FINANCE</span><h3>Financial overview</h3></div>
+              </div>
+              <div className={s.monthChip}><LandingIcon name="receipt" size={15} /> October 2026</div>
+            </div>
+
+            <div className={s.dashboardBody}>
+              <div className={s.collectionPanel}>
+                <div className={s.collectionInfo}>
+                  <span className={s.panelLabel}><span className={s.statusDot} /> Maintenance collections</span>
+                  <span className={s.balance}>₹12,45,080</span>
+                  <span className={s.totalDues}>of ₹14,42,000 total dues</span>
+                  <div className={s.progressTrack} role="progressbar" aria-label="Maintenance dues collected" aria-valuenow={collectedPercent} aria-valuemin={0} aria-valuemax={100}>
+                    <div data-chart-bar style={{ width: collectedPercent + '%' }} />
+                  </div>
+                  <div className={s.progressLegend}><span><i /> Collected</span><span><i /> Outstanding</span></div>
+                </div>
+                <div className={s.gauge}>
+                  <svg viewBox="0 0 120 120" className={s.gaugeSvg} aria-hidden="true">
+                    <defs><linearGradient id="accounting-gauge-green" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#035f4f" /><stop offset="100%" stopColor="#36b58c" /></linearGradient></defs>
+                    <circle cx="60" cy="60" r="49" fill="none" stroke="#dcebe4" strokeWidth="10" />
+                    <circle data-chart-ring cx="60" cy="60" r="49" fill="none" stroke="url(#accounting-gauge-green)" strokeWidth="10" strokeLinecap="round" pathLength="100" strokeDasharray={collectedPercent + ' 100'} transform="rotate(-90 60 60)" />
+                  </svg>
+                  <div className={s.gaugeCenter}><strong><CountUp value={collectedPercent} suffix="%" /></strong><small>Collected</small></div>
                 </div>
               </div>
-              <span
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: '750',
-                  background: '#e6f4f1',
-                  color: '#035F4F',
-                  padding: '5px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid #cce8e2',
-                }}
-              >
-                ● Live Audited
-              </span>
-            </div>
 
-            <div className={s.ringRow}>
-              <div className={s.ringDonut}>
-                <div className={s.ringCenter}>86%</div>
+              <div className={s.metricGrid} data-reveal-group>
+                {METRICS.map(metric => (
+                  <div className={s.metric} data-tone={metric.tone} key={metric.label}>
+                    <span className={s.metricIcon}><LandingIcon name={metric.icon} size={17} /></span>
+                    <span className={s.metricLabel}>{metric.label}</span>
+                    <strong className={s.metricValue}>{metric.value}</strong>
+                    <small>{metric.detail}</small>
+                  </div>
+                ))}
               </div>
-              <div className={s.ringStats}>
-                <span className={s.ringBig}>₹12,45,080</span>
-                <span className={s.ringSub}>Collected of ₹14,42,000 Total Dues</span>
-              </div>
-            </div>
 
-            <div className={s.ledgerList}>
-              <div className={s.ledgerRow}>
-                <span className={s.ledgerLabel}>Maintenance Collections</span>
-                <span style={{ fontWeight: '800', color: '#035F4F' }}>₹12,45,080</span>
+              <div className={s.cashFlow}>
+                <div className={s.cashFlowHeader}>
+                  <div><span className={s.panelLabel}>MONTHLY PERFORMANCE</span><h4>Collections vs. expenses</h4></div>
+                  <span className={s.chartLabel}>October</span>
+                </div>
+                <div className={s.chartRows} aria-label="Collections and expense comparison; scale based on total monthly dues">
+                  {CASH_FLOW.map(item => (
+                    <div className={s.chartRow} data-tone={item.tone} key={item.label}>
+                      <div className={s.chartRowLabel}><span>{item.label}</span><strong>{item.value}</strong></div>
+                      <div className={s.chartTrack} aria-hidden="true"><div data-chart-bar style={{ width: item.ratio + '%' }} /></div>
+                    </div>
+                  ))}
+                </div>
+                <div className={s.chartScale}><span>₹0</span><span>₹7.21L</span><span>₹14.42L</span></div>
               </div>
-              <div className={s.ledgerRow}>
-                <span className={s.ledgerLabel}>Pending Arrears (42 Flats)</span>
-                <span style={{ fontWeight: '800', color: '#f59e0b' }}>₹1,96,920</span>
-              </div>
-              <div className={s.ledgerRow}>
-                <span className={s.ledgerLabel}>Monthly Society Expenses</span>
-                <span style={{ fontWeight: '800', color: '#ef4444' }}>₹7,12,000</span>
-              </div>
-              <div className={s.ledgerRow} style={{ borderBottom: 'none' }}>
-                <span className={s.ledgerLabel}>Sinking Reserve Fund</span>
-                <span style={{ fontWeight: '800', color: '#16A085' }}>₹54,20,000</span>
-              </div>
+
+              <div className={s.dashboardFooter}><span><LandingIcon name="shield" size={16} /> Audit-ready financial view</span><span className={s.demoTag}><i /> Sample data</span></div>
             </div>
           </div>
 
-          {/* Right Copy */}
-          <div className={s.copySide}>
-            <div className={s.badge}>
-              <span>📊</span> Transparent & Simple
+          <div className={s.capabilities}>
+            <div className={s.capabilityHeading}>
+              <span className={s.capabilityEyebrow}>BUILT FOR COMMITTEES</span>
+              <h3>Every rupee accounted for.</h3>
+              <p>Manage the complete financial workflow, from dues to audit reports.</p>
             </div>
-            <h2 className={s.title}>
-              Easy Accounting & <br />
-              <span className={s.highlight}>Financial Management</span>
-            </h2>
-            <p className={s.desc}>
-              Eliminate paper receipts and manual spreadsheets. Track maintenance collections,
-              vendor payments, and society reserves in one clear audit dashboard.
-            </p>
-
-            <div className={s.pointsList}>
-              {ACCOUNTING_POINTS.map((pt) => (
-                <div key={pt.title} className={s.pointItem}>
-                  <div className={s.pointIcon}>{pt.icon}</div>
-                  <div>
-                    <h4 className={s.pointTitle}>{pt.title}</h4>
-                    <p className={s.pointDesc}>{pt.desc}</p>
+            <div className={s.pointsList} data-reveal-group>
+              {ACCOUNTING_POINTS.map(point => (
+                <div key={point.title} className={s.pointItem}>
+                  <div className={s.pointIcon}><LandingIcon name={point.icon} size={21} /></div>
+                  <div className={s.pointCopy}>
+                    <h4>{point.title}</h4>
+                    <p>{point.desc}</p>
                   </div>
                 </div>
               ))}

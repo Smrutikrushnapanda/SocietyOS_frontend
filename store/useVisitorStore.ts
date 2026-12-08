@@ -55,9 +55,9 @@ interface GuardState {
   loadGuardData: () => Promise<void>;
 
   // Operations
-  approveVisitorVisit: (visitId: string) => Promise<void>;
+  approveVisitorVisit: (visitId: string, manualVerified?: boolean) => Promise<void>;
   denyVisitorVisit: (visitId: string) => Promise<void>;
-  checkInVisitorVisit: (visitId: string, token?: string) => Promise<void>;
+  checkInVisitorVisit: (visitId: string, token?: string, vehicleNo?: string) => Promise<void>;
   checkOutVisitorVisit: (visitId: string) => Promise<void>;
   logWalkInVisitor: (params: {
     name: string;
@@ -120,14 +120,16 @@ function mapVisitsToVisitors(
       name: v?.name || 'Visitor',
       phone: v?.mobile || '',
       purpose: visit.visit_purpose || 'General',
-      flat: '—', // Linked via unit if available
+      flat: [visit.host_resident?.flat?.building?.name, visit.host_resident?.flat?.flat_identifier].filter(Boolean).join(' · ') || '—',
       status,
-      requestedAt: visit.createdAt ? new Date(visit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+      requestedAt: visit.createdAt ? new Date(visit.createdAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : 'Recent',
+      requestedAtIso: visit.createdAt,
       approvedAt: visit.visit_status === 'CONFIRMED' ? 'Approved' : undefined,
+      checkedInAtIso: visit.actual_entry_time || undefined,
       checkedInAt: visit.actual_entry_time ? new Date(visit.actual_entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined,
       entryTime: visit.actual_entry_time ? new Date(visit.actual_entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined,
-      vehicleNo: null,
-      notifiedViaWhatsApp: true,
+      vehicleNo: visit.vehicle_plate ?? null,
+      notifiedViaWhatsApp: undefined,
       passCode: pass ? pass.id.toUpperCase() : undefined,
       passcode: pass ? pass.id.toUpperCase() : undefined,
       isPreApproved: Boolean(pass),
@@ -143,6 +145,7 @@ function mapPassesToPreApproved(
   return passes.filter(pass => visits.some(visit => visit.id === pass.visitor_visit_id && visit.visit_status === 'CONFIRMED' && !visit.actual_entry_time)).map((pass) => {
     const v = visitorsMap.get(pass.visitor_id);
     const code = pass.id.toUpperCase();
+    const visit = visits.find(candidate => candidate.id === pass.visitor_visit_id);
 
     let status: PreApprovedPass['status'] = 'Active';
     if (pass.pass_status === 'EXPIRED') status = 'Expired';
@@ -162,7 +165,7 @@ function mapPassesToPreApproved(
       endDate: pass.validity_end,
       validityDisplay: pass.validity_end ? `Valid till ${new Date(pass.validity_end).toLocaleDateString()}` : 'Active',
       gate: 'Main Gate Terminal',
-      vehicleNo: null,
+      vehicleNo: visit?.vehicle_plate ?? null,
       status,
       createdAt: pass.createdAt ? new Date(pass.createdAt).toLocaleDateString() : '',
       qrToken: `SOC-PASS-${pass.id}`,
@@ -208,7 +211,7 @@ export function mapMyVisitsToVisitors(visits: BackendVisitorVisit[]): Visitor[] 
       entryTime: visit.actual_entry_time
         ? new Date(visit.actual_entry_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : undefined,
-      vehicleNo: null,
+      vehicleNo: visit.vehicle_plate ?? null,
       notifiedViaWhatsApp: true,
       isPreApproved: visit.visit_status === 'CONFIRMED',
     };
@@ -370,8 +373,8 @@ export const useVisitorStore = create<GuardState>((set, get) => ({
     }
   },
 
-  approveVisitorVisit: async (visitId: string) => {
-    await updateVisitorVisit(visitId, { visit_status: 'CONFIRMED' });
+  approveVisitorVisit: async (visitId: string, manualVerified = false) => {
+    await updateVisitorVisit(visitId, { visit_status: 'CONFIRMED', ...(manualVerified ? { manual_verified: true } : {}) });
     await get().loadGuardData();
   },
 
@@ -380,11 +383,12 @@ export const useVisitorStore = create<GuardState>((set, get) => ({
     await get().loadGuardData();
   },
 
-  checkInVisitorVisit: async (visitId: string, token?: string) => {
+  checkInVisitorVisit: async (visitId: string, token?: string, vehicleNo?: string) => {
     await updateVisitorVisit(visitId, {
       visit_status: 'CONFIRMED',
       check_in: true,
       pass_token: token,
+      vehicle_plate: vehicleNo === undefined ? undefined : (vehicleNo.trim() || null),
     });
     await get().loadGuardData();
   },

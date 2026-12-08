@@ -670,7 +670,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
           !pathname.includes('/verify-otp') &&
           !pathname.includes('/request-otp')
         ) {
-          window.location.href = `/${sessionPortal()}/login`;
+          window.location.href = pathname.startsWith('/super-admin') ? '/super-admin/login' : `/${sessionPortal()}/login`;
         }
       }
     }

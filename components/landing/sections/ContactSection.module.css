@@ -1,7 +1,7 @@
 /* ── Contact Section Styles ─────────────────────────────────────── */
 
 .section {
-  padding: 104px 24px;
+  padding: clamp(42px, 5vw, 72px) 24px;
   background: #f8fafc;
   border-top: 1px solid #eef2f6;
 }
@@ -14,7 +14,7 @@
 .grid {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
-  gap: 52px;
+  gap: clamp(22px, 3vw, 36px);
   align-items: start;
 }
 
@@ -110,7 +110,7 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 28px;
-  padding: 36px;
+  padding: 26px;
   box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.08);
 }
 
@@ -192,3 +192,19 @@
     grid-template-columns: 1fr;
   }
 }
+.formCard{border-color:#d6e8de;box-shadow:0 24px 64px -32px #035f4f45}
+.formGroup{position:relative;gap:5px}
+.label{transition:color .2s,transform .2s;transform-origin:left}
+.formGroup:focus-within .label{color:#035f4f;transform:translateY(-2px)}
+.error{color:#b42318;font-size:12px;line-height:1.4}
+.input[aria-invalid="true"]{border-color:#b42318}
+.successAlert{animation:successEnter .35s ease-out both}
+@keyframes successEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:480px){.formCard{padding:20px}}
+/* The shared enquiry form supplies its own padding and responsive fields. */
+.formCard { padding: 0; min-width: 0; overflow: hidden; }
+.formHeader { display: flex; align-items: center; gap: 14px; padding: 20px 26px 18px; border-bottom: 1px solid #dcebe4; background: linear-gradient(140deg,#effaf5,#fff 85%); }
+.formHeaderIcon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: #fff; background: linear-gradient(135deg,#035f4f,#0c9474); box-shadow: 0 7px 20px #035f4f26; }
+.formHeader h3 { margin: 0 0 3px; font-size: clamp(20px,3vw,25px); font-weight: 820; line-height: 1.2; letter-spacing: -.035em; color: #18372f; }
+.formHeader p { margin: 0; color: #60796e; font-size: 13.5px; line-height: 1.45; }
+@media(max-width:640px) { .formHeader { padding: 17px 18px; gap: 11px; } }

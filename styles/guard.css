@@ -601,6 +601,48 @@
   box-shadow: 0 2px 8px rgba(15, 76, 129, 0.3);
 }
 
+/* Keep the original single-row, swipeable queue filter strip. */
+.guard-queue-filters {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.guard-queue-filters .guard-filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.guard-queue-filters .guard-filter-chip svg { flex-shrink: 0; }
+.guard-entered-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.guard-entered-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 35px;
+  height: 35px;
+  border-radius: 10px;
+  color: var(--guard-primary);
+  background: color-mix(in srgb, var(--guard-primary) 10%, var(--surface));
+}
+.guard-entered-heading div { display: grid; gap: 3px; }
+.guard-entered-heading strong { font-size: .875rem; }
+.guard-entered-heading div > span { font-size: .68rem; line-height: 1.4; color: var(--neutral); }
+.guard-card.guard-entered-card { border-left: 4px solid var(--guard-primary); }
+.guard-entered-card .guard-info-row { margin-bottom: 0; flex-wrap: wrap; }
+.guard-entered-card .guard-entry-status.has-left { background: var(--surface-sunken); color: var(--neutral); }
+
 /* Queue Card Component */
 .guard-card {
   background-color: var(--surface);
@@ -677,6 +719,8 @@
 }
 
 .flat-target-badge {
+  max-width: 42%;
+  overflow-wrap: anywhere;
   background-color: #e0f2fe;
   color: #0369a1;
   border: 1px solid rgba(2, 132, 199, 0.25);
@@ -864,6 +908,21 @@
   margin-top: 6px;
 }
 
+.guard-today-label { display: flex; align-items: center; gap: 6px; margin: 12px 0 8px; font-size: .75rem; color: var(--neutral); font-weight: 600; }
+.guard-approval-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; color: #92400e; background: #fff7ed; border: 1px solid #fed7aa; font-size: .6875rem; font-weight: 700; }
+.guard-approval-status.approved { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
+.guard-approval-timer { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 9px 10px; margin: 8px 0; }
+.guard-approval-timer.elapsed { background: #fffbeb; border-color: #fde68a; }
+.guard-timer-copy { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink); font-size: .75rem; font-weight: 600; }
+.guard-countdown { font-variant-numeric: tabular-nums; font-size: 1rem; color: var(--guard-primary); white-space: nowrap; }
+.guard-approval-timer.elapsed .guard-countdown { color: #92400e; }
+.guard-timer-track { height: 4px; border-radius: 999px; overflow: hidden; background: #dbeafe; margin: 7px 0 5px; }
+.guard-timer-track span { display: block; height: 100%; background: var(--guard-primary); transition: width .5s linear; border-radius: inherit; }
+.guard-timer-hint { display: block; font-size: .6875rem; color: var(--neutral); line-height: 1.4; }
+.guard-waiting-action { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--neutral); font-size: .75rem; font-weight: 650; background: var(--surface-sunken); border-radius: 8px; padding: 8px; }
+.guard-manual-verification { background: var(--surface-sunken); border: 1px solid var(--border); padding: 10px; border-radius: 10px; margin-top: 8px; font-size: .75rem; }
+.guard-manual-verification p { line-height: 1.4; color: var(--neutral); margin: 6px 0 10px; }
+.guard-manual-verification .guard-action-grid { flex-wrap: wrap; }
 /* Vehicle Bay Allocator Visuals */
 .bay-zone-switch {
   display: flex;
@@ -1011,6 +1070,140 @@
   font-weight: 600;
   line-height: 1.4;
 }
+
+.guard-parking-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.guard-parking-overview > div:first-child { display: grid; gap: 3px; }
+.guard-parking-overview > div:first-child span,
+.guard-parking-note { font-size: .75rem; color: var(--neutral); line-height: 1.4; }
+.guard-parking-counts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.guard-parking-counts span {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  font-size: .68rem;
+  padding: 9px 4px;
+  background: var(--surface-sunken);
+  color: var(--neutral);
+  border-radius: 8px;
+}
+.guard-parking-counts b { font-size: 1rem; color: var(--guard-primary); }
+.guard-parking-state {
+  display: grid;
+  gap: 6px;
+  padding: 20px 14px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.guard-parking-state span { color: var(--neutral); font-size: .78rem; }
+.guard-portal-scope .phone-body.guard-parking-body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overflow-x: hidden;
+}
+.guard-portal-scope .phone-body.guard-parking-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.guard-zone-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: .75rem;
+  font-weight: 700;
+}
+.guard-zone-heading small { font-size: .68rem; font-weight: 500; color: var(--neutral); }
+.bay-zone-switch.guard-bay-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  min-width: 0;
+}
+.guard-bay-zones .bay-zone-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 10px;
+  min-width: 0;
+  min-height: 75px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--neutral);
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, .04);
+}
+.guard-bay-zones .bay-zone-btn.active {
+  border-color: var(--guard-primary);
+  background: color-mix(in srgb, var(--guard-primary) 8%, var(--surface));
+  color: var(--guard-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--guard-primary) 20%, transparent);
+}
+.guard-bay-zones .bay-zone-btn:focus-visible { outline: 2px solid var(--guard-primary); outline-offset: 2px; }
+.guard-zone-card-top, .guard-zone-card-bottom { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.guard-zone-icon {
+  flex: 0 0 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--guard-primary) 9%, var(--surface));
+  color: var(--guard-primary);
+}
+.guard-zone-name { flex: 1; min-width: 0; font-size: .78rem; line-height: 1.15; overflow-wrap: anywhere; }
+.guard-zone-selected {
+  flex: 0 0 15px;
+  height: 15px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.guard-bay-zones .bay-zone-btn.active .guard-zone-selected { color: white; border-color: var(--guard-primary); background: var(--guard-primary); }
+.guard-zone-card-bottom { justify-content: space-between; flex-wrap: wrap; font-size: .64rem; font-weight: 600; }
+.guard-zone-availability { display: inline-flex; gap: 3px; align-items: center; color: var(--neutral); }
+.guard-zone-availability.has-available { color: #167451; }
+.guard-zone-availability i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.guard-zone-availability b { font-size: .74rem; font-variant-numeric: tabular-nums; }
+.guard-zone-total { color: var(--neutral); font-weight: 500; }
+#screen-vehicle-entry .tactile-bay-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#screen-vehicle-entry .tactile-bay-tile { min-width: 0; min-height: 62px; justify-content: center; }
+#screen-vehicle-entry .bay-num { max-width: 100%; overflow-wrap: anywhere; }
+#screen-vehicle-entry .bay-type { max-width: 100%; overflow-wrap: anywhere; font-size: .62rem; }
+#screen-vehicle-entry .tactile-bay-tile.visitor-occupied {
+  opacity: 1;
+  cursor: pointer;
+  background: var(--saffron-tint);
+  border-color: rgba(224, 138, 44, .45);
+  color: var(--saffron-dark);
+}
+#screen-vehicle-entry .tactile-bay-tile.visitor-occupied.selected {
+  outline: 2px solid var(--guard-primary);
+  outline-offset: 1px;
+}
+#screen-vehicle-entry .parking-summary-copy strong { overflow-wrap: anywhere; }
+.guard-parking-note { display: block; text-align: center; margin-top: 8px; }
 
 /* FastPass Quick Scan Card */
 .fastpass-quick-scan-strip {

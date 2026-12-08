@@ -1,6 +1,9 @@
 'use client';
 
-import React from 'react';
+import LandingIcon from '../LandingIcon';
+
+import React, {useRef} from 'react';
+import Image from 'next/image';
 import s from './TestimonialsSection.module.css';
 
 const TESTIMONIALS = [
@@ -31,12 +34,14 @@ const TESTIMONIALS = [
 ];
 
 export default function TestimonialsSection() {
+  const track = useRef<HTMLDivElement>(null);
+  const advance=(direction:number)=>track.current?.scrollBy({left:direction*(track.current.firstElementChild?.clientWidth ?? 300),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   return (
     <section id="testimonials" className={s.section}>
       <div className={s.container}>
         <div className={s.header}>
           <div className={s.badge}>
-            <span>💬</span> Testimonials
+            <span><LandingIcon name="message" /></span> Testimonials
           </div>
           <h2 className={s.title}>
             Loved by Societies <br />
@@ -48,7 +53,8 @@ export default function TestimonialsSection() {
           </p>
         </div>
 
-        <div className={s.grid}>
+        <div className={s.carouselControls}><button type="button" aria-label="Previous testimonial" onClick={()=>advance(-1)}>←</button><button type="button" aria-label="Next testimonial" onClick={()=>advance(1)}>→</button></div>
+        <div className={s.grid} ref={track} tabIndex={0} aria-label="Testimonials carousel">
           {TESTIMONIALS.map((t) => (
             <div key={t.author} className={s.card}>
               <div>
@@ -56,7 +62,7 @@ export default function TestimonialsSection() {
                 <p className={s.quote}>{t.quote}</p>
               </div>
               <div className={s.authorRow}>
-                <div className={s.avatar}>{t.initials}</div>
+                <Image className={s.avatar} src={`/images/avatar-${t.initials.toLowerCase()}.svg`} alt="" width={44} height={44}/>
                 <div>
                   <div className={s.name}>{t.author}</div>
                   <div className={s.role}>{t.role}</div>

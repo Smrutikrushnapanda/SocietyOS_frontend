@@ -217,7 +217,6 @@ export default function SocietyHero() {
 
           <div className={s.ctaRow}>
             <Link href="/admin/login" className={s.btnSolid}>See the live demo</Link>
-            <Link href="/resident/login" className={s.btnOutline}>Resident login</Link>
           </div>
 
           <p className={s.ctaNote}>Separate sign-ins for residents and the committee.</p>

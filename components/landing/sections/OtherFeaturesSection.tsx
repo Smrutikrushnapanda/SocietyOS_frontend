@@ -1,66 +1,88 @@
 'use client';
 
-import React from 'react';
+import Image from 'next/image';
+import LandingIcon from '../LandingIcon';
+import TiltCard from '../motion/TiltCard';
 import s from './OtherFeaturesSection.module.css';
 
 const FEATURES = [
   {
-    icon: '📢',
+    icon: <LandingIcon name="megaphone" />,
     title: 'Digital Notice Board',
-    desc: 'Broadcast emergency water supply cuts, AGM meeting notices, and festival announcements with delivery receipts.',
+    desc: 'Share important announcements, AGM notices and emergency updates with delivery receipts.',
+    image: 'notice-board.webp',
   },
   {
-    icon: '🔧',
+    icon: <LandingIcon name="wrench" />,
     title: 'Complaints & Helpdesk',
-    desc: 'Ticketing system with photo attachments, SLA timers, plumber/electrician assignment, and resident satisfaction ratings.',
+    desc: 'Raise tickets with photos, assign technicians and track SLA timers and resident feedback.',
+    image: 'helpdesk.webp',
   },
   {
-    icon: '🗳️',
+    icon: <LandingIcon name="vote" />,
     title: 'Society Polls & Voting',
-    desc: 'Decide clubhouse renovation rules or festival budgets with verifiable digital voting for apartment owners.',
+    desc: 'Make decisions on community rules and budgets with verifiable digital voting for owners.',
+    image: 'voting.webp',
   },
   {
-    icon: '🏸',
+    icon: <LandingIcon name="activity" />,
     title: 'Amenity Booking',
-    desc: 'Reserve tennis courts, party halls, and swimming slots with transparent booking calendars and guest rules.',
+    desc: 'Book pools, courts and party halls with clear availability calendars and guest rules.',
+    image: 'amenities.webp',
   },
   {
-    icon: '👥',
+    icon: <LandingIcon name="users" />,
     title: 'Staff & Maid Attendance',
-    desc: 'Track daily check-ins for maids, drivers, security guards, and gardeners with instant entry notifications.',
+    desc: 'Track staff, drivers and household help with daily check-ins and instant entry alerts.',
+    image: 'attendance.webp',
   },
   {
-    icon: '🚗',
+    icon: <LandingIcon name="car" />,
     title: 'Vehicle & Parking Slot Registry',
-    desc: 'Map allocated parking slots, manage guest parking overflow, and prevent unauthorized campus vehicle blocking.',
+    desc: 'Manage assigned parking, guest vehicles and unauthorized parking across your community.',
+    image: 'parking.webp',
   },
 ];
 
 export default function OtherFeaturesSection() {
   return (
-    <section id="features" className={s.section}>
+    <section id="features" className={s.section} aria-labelledby="community-features-heading">
       <div className={s.container}>
-        <div className={s.header}>
-          <div className={s.badge}>
-            <span>⭐</span> More Capabilities
-          </div>
-          <h2 className={s.title}>
-            All the Tools You Need <br />
-            <span className={s.highlight}>for a Better Community</span>
-          </h2>
-          <p className={s.subtitle}>
-            Engineered to streamline daily residential management, eliminate committee fatigue,
-            and delight apartment owners.
-          </p>
-        </div>
-
-        <div className={s.grid}>
-          {FEATURES.map((f) => (
-            <div key={f.title} className={s.card}>
-              <div className={s.iconBox}>{f.icon}</div>
-              <h3 className={s.cardTitle}>{f.title}</h3>
-              <p className={s.cardDesc}>{f.desc}</p>
+        <header className={s.header}>
+          <div>
+            <div className={s.badge}>
+              <LandingIcon name="activity" /> More Powerful Features
             </div>
+            <h2 id="community-features-heading" className={s.title}>
+              All the Tools You Need <br className={s.titleBreak} />
+              <span className={s.highlight}>for a Better Community</span>
+            </h2>
+          </div>
+          <p className={s.subtitle}>
+            A complete suite of tools to simplify everyday community management,
+            connect residents and help your committee get more done — all in one place.
+          </p>
+        </header>
+
+        <div className={s.grid} data-reveal-group>
+          {FEATURES.map((f) => (
+            <TiltCard key={f.title} className={s.card}>
+              <div className={s.media} aria-hidden="true">
+                <Image
+                  src={`/images/${f.image}`}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(max-width: 640px) 65vw, (max-width: 1024px) 32vw, 260px"
+                  className={s.photo}
+                />
+              </div>
+              <div className={s.content}>
+                <div className={s.iconBox} aria-hidden="true">{f.icon}</div>
+                <h3 className={s.cardTitle}>{f.title}</h3>
+                <p className={s.cardDesc}>{f.desc}</p>
+              </div>
+            </TiltCard>
           ))}
         </div>
       </div>

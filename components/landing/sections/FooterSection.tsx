@@ -1,5 +1,7 @@
 'use client';
 
+import LandingIcon from '../LandingIcon';
+
 import React from 'react';
 import Link from 'next/link';
 import s from './FooterSection.module.css';
@@ -26,8 +28,6 @@ export default function FooterSection() {
             <h4 className={s.colTitle}>Portals & Apps</h4>
             <ul className={s.linksList}>
               <li><Link href="/admin/login" className={s.link}>Admin / Committee Portal</Link></li>
-              <li><Link href="/resident/login" className={s.link}>Resident Web App</Link></li>
-              <li><Link href="/guard/login" className={s.link}>Guard Gate Terminal</Link></li>
               <li><Link href="/login" className={s.link}>Universal Sign In</Link></li>
             </ul>
           </div>
@@ -37,7 +37,7 @@ export default function FooterSection() {
             <h4 className={s.colTitle}>Product Modules</h4>
             <ul className={s.linksList}>
               <li><Link href="#security" className={s.link}>Smart Gate & ANPR</Link></li>
-              <li><Link href="#mobile-app" className={s.link}>Resident Mobile App</Link></li>
+              <li><Link href="#mobile-app" className={s.link}>Mobile Applications</Link></li>
               <li><Link href="#accounting" className={s.link}>Maintenance & Dues</Link></li>
               <li><Link href="#features" className={s.link}>Complaints Helpdesk</Link></li>
             </ul>
@@ -60,7 +60,7 @@ export default function FooterSection() {
           <div style={{ display: 'flex', gap: '16px' }}>
             <span>Bhubaneswar, India</span>
             <span>•</span>
-            <span>Made with ❤️ for calmer communities</span>
+            <span>Made with <LandingIcon name="heart" /> for calmer communities</span>
           </div>
         </div>
       </div>

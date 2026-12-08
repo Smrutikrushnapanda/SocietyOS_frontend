@@ -385,6 +385,8 @@
   box-shadow: var(--shadow-card);
 }
 
+.mobile-visitor-card[data-expired="true"] { filter: grayscale(1); opacity: .75; }
+
 .mobile-visitor-top {
   display: flex;
   justify-content: space-between;

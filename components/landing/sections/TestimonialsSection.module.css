@@ -1,7 +1,7 @@
 /* ── Testimonials Section Styles ─────────────────────────────────── */
 
 .section {
-  padding: 104px 24px;
+  padding: clamp(42px, 5vw, 72px) 24px;
   background: #f8fafc;
   border-top: 1px solid #eef2f6;
   border-bottom: 1px solid #eef2f6;
@@ -15,7 +15,7 @@
 .header {
   text-align: center;
   max-width: 680px;
-  margin: 0 auto 56px;
+  margin: 0 auto 30px;
 }
 
 .badge {
@@ -60,14 +60,14 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 26px;
+  gap: 16px;
 }
 
 .card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 24px;
-  padding: 28px;
+  padding: 22px;
   box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.03);
   display: flex;
   flex-direction: column;
@@ -140,3 +140,10 @@
     grid-template-columns: 1fr;
   }
 }
+.grid{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(300px,calc((100% - 52px)/3));overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 4px 20px;scrollbar-width:thin;scrollbar-color:#a6c8b8 transparent}
+.card{scroll-snap-align:start;border-color:#dbe9e2;min-width:0}
+.carouselControls{display:flex;justify-content:flex-end;gap:9px;margin-bottom:10px}
+.carouselControls button{border:1px solid #cce8e2;background:#fff;color:#035f4f;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer}
+.stars{transition:letter-spacing .3s,color .3s}.card:hover .stars{letter-spacing:4px;color:#ca8500}
+@media(max-width:1024px){.grid{grid-template-columns:none;grid-auto-columns:calc((100% - 26px)/2)}}
+@media(max-width:640px){.grid{grid-template-columns:none;grid-auto-columns:90%;gap:14px}.card{padding:20px}}

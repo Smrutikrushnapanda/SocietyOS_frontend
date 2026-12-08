@@ -21,12 +21,13 @@
 
 import axios, {
   AxiosError,
+  AxiosHeaders,
   AxiosInstance,
   AxiosRequestConfig,
   InternalAxiosRequestConfig,
 } from 'axios';
 import { useAuthStore } from '../../store/useAuthStore';
-import { pushSession, pushTokenLifecycle } from '../firebase/push-token-lifecycle';
+import { pushTokenLifecycle } from '../firebase/push-token-lifecycle';
 import { refreshAccessSession, sessionRejected } from '../auth/session-client';
 import { sessionHeaders, credentialVault, sessionPortal } from '../auth/session-transport';
 
@@ -68,6 +69,7 @@ const AUTH_BYPASS_PATHS = [
   '/auth/refresh-token',
   '/auth/logout',
   '/auth/login',
+  '/auth/super-admin/login',
   '/auth/whatsapp/request-otp',
   '/auth/whatsapp/verify-otp',
   '/auth/forgot-password',
@@ -105,13 +107,49 @@ function getOrganizationId(): string | null {
 async function storeClearAuth(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   const before = useAuthStore.getState();
+  const portal = sessionPortal();
+  if (before.logoutInProgress) return false;
+  const current = () => useAuthStore.getState().sessionVersion === before.sessionVersion && sessionPortal() === portal;
   useAuthStore.setState({ logoutInProgress: true });
   pushTokenLifecycle.invalidate();
-  await credentialVault.save({ pendingLogout: true });
-  if (useAuthStore.getState().sessionVersion !== before.sessionVersion) return false;
+  try {
+    const stored = await credentialVault.load();
+    if (!stored.pendingLogout && current()) {
+      await credentialVault.save({});
+    }
+  } catch { /* Local sign-out still applies if credential storage is unavailable. */ }
+  if (!current()) {
+    if (useAuthStore.getState().sessionVersion === before.sessionVersion) {
+      useAuthStore.setState({ logoutInProgress: false });
+    }
+    return false;
+  }
   useAuthStore.getState().clearAuth();
   void pushTokenLifecycle.cleanup(null);
   return true;
+}
+
+function accessTokenNeedsRefresh(token: string): boolean {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return false;
+    const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof exp === 'number' && exp * 1000 <= Date.now() + 5000;
+  } catch {
+    return false;
+  }
+}
+
+async function renewAccessToken(version: number): Promise<string> {
+  const portal = sessionPortal();
+  try {
+    return await refreshAccessSession();
+  } catch (error) {
+    if (sessionRejected(error) && useAuthStore.getState().sessionVersion === version && sessionPortal() === portal) {
+      if (await storeClearAuth()) handleAutomaticLogout();
+    }
+    throw normalizeError(error);
+  }
 }
 
 function applyRetriedHeaders(config: AxiosRequestConfig, token: string): void {
@@ -145,7 +183,7 @@ export function handleAutomaticLogout(): void {
   } catch {}
 
   const pathname = window.location.pathname;
-  const targetLogin = `/${sessionPortal()}/login`;
+  const targetLogin = pathname.startsWith('/super-admin') ? '/super-admin/login' : `/${sessionPortal()}/login`;
 
   // Prevent redirect loops on login, OTP, and logout pages
   if (
@@ -187,15 +225,25 @@ function matchesPushSession(config: AxiosRequestConfig): boolean {
 }
 
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
+  async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
     if (!matchesPushSession(config)) throw new ApiError(401, 'Push registration session changed');
     // Preserve headers a caller set explicitly (for example the portal role
     // passed by the auth OTP calls) instead of overriding them.
     for (const [key, value] of Object.entries(sessionHeaders())) {
       if (!config.headers.has(key)) config.headers.set(key, value);
     }
-    Reflect.set(config, 'societyosSessionVersion', useAuthStore.getState().sessionVersion);
-    const accessToken = getAccessToken();
+    const state = useAuthStore.getState();
+    const portal = sessionPortal();
+    Reflect.set(config, 'societyosSessionVersion', state.sessionVersion);
+    Reflect.set(config, 'societyosSessionPortal', portal);
+    let accessToken = getAccessToken();
+    if (accessToken && !state.logoutInProgress && !isAuthBypassPath(config.url) && accessTokenNeedsRefresh(accessToken)) {
+      accessToken = await renewAccessToken(state.sessionVersion);
+      if (useAuthStore.getState().sessionVersion !== state.sessionVersion || useAuthStore.getState().logoutInProgress || sessionPortal() !== portal) {
+        throw new ApiError(401, 'Session changed');
+      }
+      if (!matchesPushSession(config)) throw new ApiError(401, 'Push registration session changed');
+    }
     const organizationId = getOrganizationId();
 
     if (accessToken) {
@@ -236,7 +284,7 @@ apiClient.interceptors.response.use(
 
     const axiosError = error as AxiosError;
     const originalConfig = axiosError.config as
-      | (AxiosRequestConfig & { _retried?: boolean })
+      | (InternalAxiosRequestConfig & { _retried?: boolean })
       | undefined;
 
     const status = axiosError.response?.status;
@@ -245,27 +293,28 @@ apiClient.interceptors.response.use(
     }
 
     const state = useAuthStore.getState();
-    if (originalConfig && Reflect.get(originalConfig, 'societyosSessionVersion') !== undefined && Reflect.get(originalConfig, 'societyosSessionVersion') !== state.sessionVersion) {
+    const portal = sessionPortal();
+    if (originalConfig && Reflect.has(originalConfig, 'societyosSessionVersion') &&
+        (Reflect.get(originalConfig, 'societyosSessionVersion') !== state.sessionVersion || Reflect.get(originalConfig, 'societyosSessionPortal') !== portal)) {
       return Promise.reject(new ApiError(401, 'Session changed'));
     }
-    if (status === 401 && originalConfig && !isAuthBypassPath(originalConfig.url) && !state.logoutInProgress) {
+    if (status === 401 && originalConfig && state.accessToken && !isAuthBypassPath(originalConfig.url) && !state.logoutInProgress) {
       if (originalConfig._retried) {
         // The session was just validated by refresh and /auth/me; an endpoint
         // rejection must not revoke it or sign out other tabs.
         return Promise.reject(normalizeError(axiosError));
       }
       originalConfig._retried = true;
-      try {
-        const token = await refreshAccessSession();
-        if (!matchesPushSession(originalConfig)) throw new ApiError(401, 'Push registration session changed');
-        applyRetriedHeaders(originalConfig, token);
-        return apiClient(originalConfig);
-      } catch (refreshError) {
-        if (sessionRejected(refreshError) && useAuthStore.getState().sessionVersion === state.sessionVersion) {
-          if (await storeClearAuth()) handleAutomaticLogout();
-        }
-        return Promise.reject(normalizeError(refreshError));
+      const sentToken = AxiosHeaders.from(originalConfig.headers).get('Authorization');
+      const token = sentToken && sentToken !== `Bearer ${state.accessToken}` && !accessTokenNeedsRefresh(state.accessToken)
+        ? state.accessToken
+        : await renewAccessToken(state.sessionVersion);
+      if (useAuthStore.getState().sessionVersion !== state.sessionVersion || useAuthStore.getState().logoutInProgress || sessionPortal() !== portal) {
+        throw new ApiError(401, 'Session changed');
       }
+      if (!matchesPushSession(originalConfig)) throw new ApiError(401, 'Push registration session changed');
+      applyRetriedHeaders(originalConfig, token);
+      return apiClient(originalConfig);
     }
 
     return Promise.reject(normalizeError(axiosError));

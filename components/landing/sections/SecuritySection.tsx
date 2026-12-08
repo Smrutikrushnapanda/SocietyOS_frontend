@@ -1,8 +1,17 @@
 'use client';
 
+import LandingIcon from '../LandingIcon';
+
 import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import s from './SecuritySection.module.css';
+
+const GateScene3D = dynamic(() => import('./GateScene3D'), {
+  ssr: false,
+  loading: () => (
+    <div style={{ position: 'relative', width: '100%', aspectRatio: '15 / 11', minHeight: 270, background: '#cfe7e9' }} />
+  ),
+});
 
 type Result = 'allowed' | 'denied';
 type Status = 'waiting' | Result;
@@ -11,7 +20,7 @@ interface VisitorProfile {
   id: string;
   name: string;
   role: string;
-  icon: string;
+  icon: React.ReactNode;
   flat: string;
   plate: string;
   carColor: string;
@@ -32,7 +41,7 @@ const VISITORS: VisitorProfile[] = [
     id: 'courier-1',
     name: 'Rohan Das',
     role: 'Delivery Partner (Amazon)',
-    icon: '📦',
+    icon: <LandingIcon name="package" />,
     flat: 'Flat B-402',
     plate: 'OD 02 AB 1234',
     carColor: '#F28C28',
@@ -43,7 +52,7 @@ const VISITORS: VisitorProfile[] = [
     id: 'guest-2',
     name: 'Meera Pattnaik',
     role: 'Pre-invited Guest',
-    icon: '👋',
+    icon: <LandingIcon name="guest" />,
     flat: 'Flat A-1103',
     plate: 'OD 05 KK 8899',
     carColor: '#1e293b',
@@ -54,7 +63,7 @@ const VISITORS: VisitorProfile[] = [
     id: 'vendor-3',
     name: 'Sanjay Electricals',
     role: 'Society Vendor',
-    icon: '⚡',
+    icon: <LandingIcon name="zap" />,
     flat: 'Flat C-205',
     plate: 'OD 33 X 4567',
     carColor: '#035F4F',
@@ -65,7 +74,7 @@ const VISITORS: VisitorProfile[] = [
     id: 'resident-4',
     name: 'Dr. Alok Mohanty',
     role: 'Permanent Resident',
-    icon: '🏡',
+    icon: <LandingIcon name="house" />,
     flat: 'Penthouse P-1',
     plate: 'OD 02 Z 9999',
     carColor: '#0284c7',
@@ -82,34 +91,24 @@ const SEED_LOG: LogEntry[] = [
 
 const SECURITY_CARDS = [
   {
-    icon: '📷',
+    icon: <LandingIcon name="camera" />,
     title: 'ANPR Fast Gate Entry',
     desc: 'High-speed camera scans verified resident number plates, opening the barrier automatically in 0.8 seconds.',
   },
   {
-    icon: '📱',
+    icon: <LandingIcon name="phone" />,
     title: 'Guard Tablet & Phone Console',
     desc: 'Digital check-in kiosk with fast camera photo capture, driver license verification, and guest validation.',
   },
   {
-    icon: '🎟️',
+    icon: <LandingIcon name="ticket" />,
     title: 'Digital QR Guest Passes',
     desc: 'Residents generate timed QR invitations via WhatsApp. The guard scans once for frictionless authorized entry.',
   },
   {
-    icon: '🔔',
+    icon: <LandingIcon name="bell" />,
     title: '1-Tap Resident Call Approval',
     desc: 'Instant interactive push notification sent to the resident’s smartphone before any courier or cab is allowed in.',
-  },
-  {
-    icon: '🛑',
-    title: 'Tailgating & Blacklist Alarms',
-    desc: 'AI detects cars tailgating authorized vehicles or blacklisted past offenders, raising instant audio alarms.',
-  },
-  {
-    icon: '📑',
-    title: 'Immutable Gate Logs',
-    desc: 'Every vehicle entry, exit timestamp, vehicle photo, and resident authorization record is stored securely for audit.',
   },
 ];
 
@@ -158,7 +157,7 @@ export default function SecuritySection() {
     const nextTimer = setTimeout(() => {
       setActiveVisitorIdx((prev) => (prev + 1) % VISITORS.length);
       setStatus('waiting');
-    }, 3200);
+    }, 4300);
     return () => clearTimeout(nextTimer);
   }, [status]);
 
@@ -177,7 +176,7 @@ export default function SecuritySection() {
         {/* Section Header */}
         <div className={s.sectionHeader}>
           <div className={s.badge}>
-            <span>🛡️</span> Security First Architecture
+            <span><LandingIcon name="shield" /></span> Security First Architecture
           </div>
           <h2 className={s.title}>
             A Safer Community <br />
@@ -202,18 +201,20 @@ export default function SecuritySection() {
                 <span className={s.gateLocationTag}>Main Gate 01 • North Entrance</span>
               </div>
               <div className={s.anprPill}>
-                <span>📷 ANPR:</span>
+                <span><LandingIcon name="camera" /> ANPR:</span>
                 <strong>{currentVisitor.plate}</strong>
               </div>
             </div>
 
-            {/* SVG Stage */}
+            {/* Three.js stage, with the original SVG as a WebGL fallback */}
             <div
               className={s.stage}
+              style={{ height: 'auto', minHeight: 0, aspectRatio: 'auto' }}
               onMouseEnter={() => setAutoPlay(false)}
-              aria-label="Interactive Gate Top-Down Simulation"
+              aria-label="Interactive 3D society entrance simulation"
             >
-              <svg viewBox="0 0 560 420" className={s.mapSvg} role="img">
+              <GateScene3D visitorId={currentVisitor.id} carColor={currentVisitor.carColor} plate={currentVisitor.plate} status={status}>
+              <svg viewBox="0 0 560 420" className={s.mapSvg} role="img" aria-label="Interactive top-view gate and vehicle simulation">
                 <defs>
                   {/* Subtle campus ground grid */}
                   <pattern id="campus-grid" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -300,8 +301,20 @@ export default function SecuritySection() {
                   <line x1="308" y1="287" x2="308" y2="294" stroke="#FFFFFF" strokeWidth="3" />
                 </g>
 
-                {/* Vehicle Car Model */}
-                <g className={`${s.vehicleCar} ${carAnimationClass}`}>
+                {/* Mobile scanning officer on the entry-side pavement */}
+                <g transform="translate(334 350)">
+                  <rect x="-8" y="-19" width="16" height="22" rx="5" fill="#457078" />
+                  <circle cx="0" cy="-21" r="7" fill="#b77e56" />
+                  <path d="M-7 -24 Q0 -31 7 -24" stroke="#172932" strokeWidth="5" fill="none" />
+                  <path d="M-4 -11 L-11 -16" stroke="#b77e56" strokeWidth="5" strokeLinecap="round" />
+                  <rect x="-17" y="-23" width="6" height="12" rx="2" fill="#172932" />
+                  <rect x="-16" y="-22" width="4" height="8" rx="1" fill={status === 'denied' ? '#f05252' : '#2ce7a2'} />
+                  <path d="M-5 1 V10 M5 1 V10" stroke="#253942" strokeWidth="5" strokeLinecap="round" />
+                </g>
+                {status === 'waiting' && <polygon points="317,331 287,336 315,342" fill="#34d399" opacity=".45" />}
+                {/* Start in the entry lane, turn across to the exit lane on denial. */}
+                <g transform="translate(21 0)">
+                <g key={currentVisitor.id} className={`${s.vehicleCar} ${carAnimationClass}`}>
                   <rect
                     x="262"
                     y="336"
@@ -326,12 +339,15 @@ export default function SecuritySection() {
                   <circle cx="291" cy="341" r="3" fill="#FEF08A" />
                   {/* License Plate on front bumper */}
                   <rect x="272" y="337" width="16" height="5" rx="1.5" fill="#FFFFFF" />
+                  {status === "waiting" && <line x1="261" y1="335" x2="299" y2="335" className={s.scanBeam} />}
+                </g>
                 </g>
               </svg>
+              </GateScene3D>
 
               {/* Status HUD Badge */}
               <div className={s.hudOverlay}>
-                <div className={s.hudStatusRow}>
+                <div className={s.hudStatusRow} role="status">
                   <span>Barrier Status:</span>
                   <strong
                     className={
@@ -345,8 +361,8 @@ export default function SecuritySection() {
                     {status === 'allowed'
                       ? '● OPENED'
                       : status === 'denied'
-                      ? '● ACCESS DENIED'
-                      : '● WAITING DECISION'}
+                      ? '● ACCESS DENIED · U-TURN'
+                      : '● GUARD VERIFYING'}
                   </strong>
                 </div>
                 <div style={{ opacity: 0.8 }}>Target: {currentVisitor.flat}</div>
@@ -396,7 +412,7 @@ export default function SecuritySection() {
                     disabled={status !== 'waiting'}
                     className={`${s.btnAction} ${s.btnApprove}`}
                   >
-                    ✓ Allow Entry
+                    <LandingIcon name="check" /> Allow Entry
                   </button>
                   <button
                     type="button"
@@ -404,7 +420,7 @@ export default function SecuritySection() {
                     disabled={status !== 'waiting'}
                     className={`${s.btnAction} ${s.btnDecline}`}
                   >
-                    ✕ Decline
+                    <LandingIcon name="x" /> Decline
                   </button>
                 </div>
               </div>
@@ -431,7 +447,7 @@ export default function SecuritySection() {
                       </div>
                     </div>
                     <div className={s.logTimeBadge}>
-                      {entry.result === 'allowed' ? 'Passed' : 'Turned Back'} • {entry.time}
+                      {entry.result === 'allowed' ? 'Passed' : 'U-turn directed'} • {entry.time}
                     </div>
                   </div>
                 ))}
@@ -439,7 +455,7 @@ export default function SecuritySection() {
             </div>
 
             {/* 6 Security Feature Cards */}
-            <div className={s.featuresGrid}>
+            <div className={s.featuresGrid} data-reveal-group>
               {SECURITY_CARDS.map((card) => (
                 <div key={card.title} className={s.featureCard}>
                   <div className={s.featureIconBox}>{card.icon}</div>
@@ -447,26 +463,6 @@ export default function SecuritySection() {
                   <p className={s.featureDesc}>{card.desc}</p>
                 </div>
               ))}
-            </div>
-
-            <div style={{ marginTop: '8px' }}>
-              <Link
-                href="/guard/login"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '12px 22px',
-                  borderRadius: '12px',
-                  background: '#035F4F',
-                  color: '#ffffff',
-                  fontSize: '14px',
-                  fontWeight: '750',
-                  textDecoration: 'none',
-                }}
-              >
-                Open Guard Gate Terminal →
-              </Link>
             </div>
           </div>
         </div>

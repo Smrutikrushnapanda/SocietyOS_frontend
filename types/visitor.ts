@@ -12,8 +12,10 @@ export interface Visitor {
   validityEnd?: string;
   passStatus?: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
   requestedAt?: string;
+  requestedAtIso?: string;
   approvedAt?: string;
   checkedInAt?: string;
+  checkedInAtIso?: string;
   checkedOutAt?: string;
   entryTime?: string;
   exitTime?: string;
@@ -35,6 +37,7 @@ export interface PreApprovedPass {
   phone: string;
   purpose: string;
   flat: string;
+  building?: string | null;
   resident: string;
   startDate: string;
   startTime?: string;

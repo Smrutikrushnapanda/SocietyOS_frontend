@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import LandingIcon from '../LandingIcon';
+
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import apiClient from '../../../lib/api/client';
 import s from './Navbar.module.css';
@@ -12,6 +14,9 @@ interface WeatherInfo {
 }
 
 export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const [weather, setWeather] = useState<WeatherInfo>({
     temperature: 28,
     condition: 'Sunny',
@@ -34,11 +39,35 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    void fetchWeather();
+    const timer = window.setTimeout(() => { void fetchWeather(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [fetchWeather]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const desktop = window.matchMedia('(min-width: 1051px)');
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
+
   return (
-    <header className={s.header}>
+    <header ref={headerRef} className={s.header}>
       <div className={s.headerContainer}>
         <Link href="/" className={s.brand}>
           <div className={s.brandLogo}>S</div>
@@ -48,20 +77,21 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <nav className={s.navMenu} aria-label="Main Navigation">
-          <Link href="#security" className={s.navLink}>Security</Link>
-          <Link href="#mobile-app" className={s.navLink}>Mobile App</Link>
-          <Link href="#accounting" className={s.navLink}>Accounting</Link>
-          <Link href="#features" className={s.navLink}>Features</Link>
-          <Link href="#testimonials" className={s.navLink}>Testimonials</Link>
-          <Link href="#faq" className={s.navLink}>FAQ</Link>
-          <Link href="#contact" className={s.navLink}>Contact Us</Link>
+        <button ref={menuToggleRef} type="button" className={s.menuToggle} aria-expanded={menuOpen} aria-controls="landing-nav" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "Close" : "Menu"}</button>
+        <nav id="landing-nav" className={s.navMenu} data-open={menuOpen} aria-label="Main Navigation" data-lenis-prevent>
+          <Link href="#security" className={s.navLink} onClick={() => setMenuOpen(false)}>Security</Link>
+          <Link href="#mobile-app" className={s.navLink} onClick={() => setMenuOpen(false)}>Mobile App</Link>
+          <Link href="#accounting" className={s.navLink} onClick={() => setMenuOpen(false)}>Accounting</Link>
+          <Link href="#features" className={s.navLink} onClick={() => setMenuOpen(false)}>Features</Link>
+          <Link href="#testimonials" className={s.navLink} onClick={() => setMenuOpen(false)}>Testimonials</Link>
+          <Link href="#faq" className={s.navLink} onClick={() => setMenuOpen(false)}>FAQ</Link>
+          <Link href="#contact" className={s.navLink} onClick={() => setMenuOpen(false)}>Contact Us</Link>
         </nav>
 
         <div className={s.navActions}>
           <div className={s.weatherWidget}>
             <span className={s.weatherDot} />
-            <span>🌤️ {weather.location} {weather.temperature}°C</span>
+            <span><LandingIcon name="cloudSun" /> {weather.location} {weather.temperature}°C</span>
           </div>
           <Link href="/login" className={s.btnSignIn}>Sign in</Link>
           <Link href="/admin/login" className={s.btnGetStarted}>

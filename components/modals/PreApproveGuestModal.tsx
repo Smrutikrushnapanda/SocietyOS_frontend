@@ -113,7 +113,7 @@ export const PreApproveGuestModal: React.FC = () => {
     const cleanPlate = vehicle.replace(/[\s-]/g, '').toUpperCase();
     if (cleanPlate) {
       const plateRegex = /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/;
-      if (!plateRegex.test(cleanPlate)) {
+      if (!plateRegex.test(cleanPlate) && !/^[0-9]{2}BH[0-9]{4}[A-Z]{1,2}$/.test(cleanPlate)) {
         setErrorMsg('Invalid vehicle plate format. Example: MH02AB1234 or DL1CAB1234.');
         return;
       }
@@ -146,6 +146,7 @@ export const PreApproveGuestModal: React.FC = () => {
         expected_entry_time: entry.toISOString(),
         validity_end: end.toISOString(),
         send_whatsapp: sendWhatsApp,
+        vehicle_plate: cleanPlate || undefined,
       });
 
       const { getVisitPass } = await import('../../lib/api/visitors.api');

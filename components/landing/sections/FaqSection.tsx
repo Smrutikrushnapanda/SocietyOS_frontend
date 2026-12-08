@@ -1,6 +1,10 @@
 'use client';
 
+import LandingIcon from '../LandingIcon';
+
 import React, { useState } from 'react';
+import {motion, useReducedMotion} from 'framer-motion';
+import {landingMotion} from '../motion/config';
 import s from './FaqSection.module.css';
 
 const FAQS = [
@@ -29,12 +33,13 @@ const FAQS = [
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
+  const reduced=useReducedMotion();
   return (
     <section id="faq" className={s.section}>
       <div className={s.container}>
         <div className={s.header}>
           <div className={s.badge}>
-            <span>❓</span> Common Questions
+            <span><LandingIcon name="help" /></span> Common Questions
           </div>
           <h2 className={s.title}>Frequently Asked Questions</h2>
           <p className={s.subtitle}>
@@ -51,11 +56,12 @@ export default function FaqSection() {
                   type="button"
                   className={s.questionBtn}
                   onClick={() => setOpenIndex(isOpen ? null : i)}
+                  id={`faq-button-${i}`} aria-expanded={isOpen} aria-controls={`faq-answer-${i}`}
                 >
                   <span>{faq.q}</span>
-                  <span className={s.indicator}>{isOpen ? '−' : '+'}</span>
+                  <motion.span className={s.indicator} aria-hidden="true" animate={{rotate:reduced ? 0 : isOpen ? 180 : 0}}>{isOpen ? '−' : '+'}</motion.span>
                 </button>
-                {isOpen && <div className={s.answer}>{faq.a}</div>}
+                <motion.div id={`faq-answer-${i}`} role="region" aria-labelledby={`faq-button-${i}`} aria-hidden={!isOpen} initial={false} animate={{height:isOpen?"auto":0,opacity:isOpen?1:0}} transition={{duration:reduced?0:.3,ease:landingMotion.ease}} style={{overflow:"hidden"}}><div className={s.answer}>{faq.a}</div></motion.div>
               </div>
             );
           })}
